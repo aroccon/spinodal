@@ -9,28 +9,18 @@ OLEVEL	= -O3
 FOPTS	= -mcmodel=medium -fconvert=big-endian  -ffixed-line-length-140 -fno-align-commons -fbounds-check -Wall -cpp  #-std=f2008ts -g
 #FOPTS	= -align none -mcmodel medium -warn all
 FFLAGS	= $(FOPTS) $(OLEVEL)
-#LIBS	=  -I/usr/include/ -I/usr/local/include -L$FFTW_LIB -L/usr/lib -L/usr/lib64 -lfftw3 -lm -ldl
-LIBS    =  -I/usr/include/ -I/usr/local/include -L$FFTW_LIB -lfftw3 -lm -ldl
-#LIBS	=  -I$//sw/include/ -L$//sw/lib -lfftw3_mpi -lfftw3 -lm
-#LIBS	=  -I$//sw/include -I /usr/include/hdf5  -L/usr/lib -L/usr/lib/hdf5 -L/usr/lib64/ -L/usr/lib/hdf5/bin -lhdf5 -lfftw3 -lm
-#LIBS	=  -I/usr/include/ -I/usr/include/hdf5  -L$FFTW_LIB -L/usr/lib -L/usr/lib64 -L/usr/lib/hdf5 -L/usr/lib/hdf5/bin -lhdf5 -lfftw3 -lfftw3_mpi -lm -ldl
+LIBS    =  -lm
 
 LDFLAGS	= $(FOPTS) $(OLEVEL)
 PROF	=
 
 FLWOBJS = \
-./main.f90 \
 ./module.f90 \
 ./read_input.f90 \
 ./read_fields.f90 \
-./spectral_to_phys.f90 \
-./dctz_bwd.f90 \
-./fftx_bwd.f90 \
-./ffty_bwd.f90 \
-./create_plan.f90 \
-./destroy_plan.f90 \
-./get_interface.f90\
-./flood_fill.f90 
+./get_interface.f90 \
+./flood_fill.f90 \
+./main.f90
 
 MOD	=
 OBJS	= $(FLWOBJS)
@@ -40,7 +30,7 @@ $(EXEC):	$(OBJS)
 	$(LD) $(FFLAGS) $(OBJS) $(LIBS) -o $@
 
 clean:
-	$(RM) $(EXEC)
+	$(RM) $(EXEC) *.mod
 
 .SUFFIXES: .o
 

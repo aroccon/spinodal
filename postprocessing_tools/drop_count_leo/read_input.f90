@@ -13,6 +13,10 @@ integer :: begin,finish,step,ndump,sdump,grav_dir
  read(66,'(i8)') step
  read(66,*)
  read(66,'(i5)') spectral
+ if(spectral.eq.1)then
+  write(*,*) 'Modal-space fields (spectral=1) are not supported: set spectral=0 and use phi_*.dat files'
+  stop
+ endif
 
  close(66)
 

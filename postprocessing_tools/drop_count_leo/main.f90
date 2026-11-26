@@ -21,7 +21,6 @@ allocate(y(ny))
 allocate(z(nz))
 
 allocate(phi(nx,nz,ny))
-!allocate(phic(nx/2+1,nz,ny,2))
 
 call read_grid
 
@@ -41,7 +40,6 @@ deallocate(x)
 deallocate(y)
 deallocate(z)
 deallocate(phi)
-!deallocate(phic)
 
 
 call mpi_finalize(ierr)

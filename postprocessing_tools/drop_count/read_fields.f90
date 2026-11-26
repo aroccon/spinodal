@@ -12,20 +12,11 @@ namedir='../results/'
 write(numfile,'(i8.8)') nstep
 
 
-if(spectral.eq.1)then
-! read in spectral space
- open(66,file=trim(namedir)//'phic_'//numfile//'.dat',access='stream',status='old',form='unformatted',convert='little_endian')
-! open(66,file=trim(namedir)//'phic_'//numfile//'.dat',access='stream',status='old',form='unformatted',convert='big_endian')
- read(66) phic
- close(66,status='keep')
- call spectral_to_phys(phic,phi,0)
-else
 ! read in physical space
  open(66,file=trim(namedir)//'phi_'//numfile//'.dat',access='stream',status='old',form='unformatted',convert='little_endian')
 ! open(66,file=trim(namedir)//'phi_'//numfile//'.dat',access='stream',status='old',form='unformatted',convert='big_endian')
  read(66) phi
  close(66,status='keep')
-endif
 
 write(*,*) maxval(phi),minval(phi)
 
