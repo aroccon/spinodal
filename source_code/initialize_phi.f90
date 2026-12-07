@@ -94,6 +94,10 @@ elseif(in_cond_phi.eq.9)then
   if(rank.eq.0) write(*,*) 'Initializing Layer of phi=+1'
   call layer
   call phys_to_spectral(phi,phic,0)
+elseif(in_cond_phi.eq.10)then
+  if(rank.eq.0) write(*,*) 'Initializing uniform phi + random noise (spinodal decomposition)'
+  call random_noise
+  call phys_to_spectral(phi,phic,0)
 else
   if(rank.eq.0)write(*,*) 'Check initial condition value on phi'
   stop
@@ -497,6 +501,58 @@ deallocate(ucp)
 deallocate(vcp)
 deallocate(wcp)
 #endif
+
+return
+end
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+subroutine random_noise
+! phi = mean value + amplitude*U(-1,1), used as initial condition for
+! spinodal decomposition (ported from aroccon/spinodal).
+! Differences from the CPU spin-off:
+!  - the generator is seeded with the MPI rank, so that different ranks do not
+!    produce the same noise pattern on their own sub-domains;
+!  - for quasi-2D runs (nx<=2) the noise is uniform along x, so that the
+!    initial condition is phi(y,z) as in a 2D simulation.
+
+use commondata
+use par_size
+use phase_field
+use grid
+
+double precision :: meanv, amplitude, rd
+integer :: i,j,k,nseed
+integer, allocatable :: seed(:)
+
+ open(66,file='./sc_compiled/input_phase_field.f90',status='old',form='formatted')
+
+ read(66,'(f16.8)') meanv
+ read(66,'(f16.8)') amplitude
+
+ close(66,status='keep')
+
+call random_seed(size=nseed)
+allocate(seed(nseed))
+do i=1,nseed
+  seed(i)=12345+37*i+7919*rank
+enddo
+call random_seed(put=seed)
+deallocate(seed)
+
+do j=1,fpy
+  do k=1,fpz
+    if(nx.le.2)then
+      call random_number(rd)
+      phi(:,k,j)=meanv+amplitude*(2.0d0*rd-1.0d0)
+    else
+      do i=1,nx
+        call random_number(rd)
+        phi(i,k,j)=meanv+amplitude*(2.0d0*rd-1.0d0)
+      enddo
+    endif
+  enddo
+enddo
 
 return
 end

@@ -266,6 +266,7 @@ stuart="1.0" # real (double)
 # 7: Drop attached to the bottom wall z_c=-1 (radius)
 # 8: 2x 2D Droplets in kissing mode. (radius, ygap , zgap)
 # 9: Layer of phi=+1 (mean height, thickness)
+# 10: Uniform value + random noise, for spinodal decomposition (meanphi, noiseamp)
 in_condphi="3" # integer
 radius="0.5" # real (double)
 height="0.0" # real (double)
@@ -280,6 +281,8 @@ num_z="3" # integer
 ygap="1.0" # real(double)
 zgap="0.25" # real (double)
 thickness="0.1086" # real (double)
+meanphi="0.0" # real (double), mean value of phi (in_condphi=10)
+noiseamp="0.001" # real (double), amplitude of the noise (in_condphi=10)
 
 # gravity direction
 #  1: positive x direction
@@ -684,6 +687,9 @@ if [ "$phi_flag" == "1" ]; then
   elif [ "$in_condphi" == "9" ]; then
     echo "$thickness                      ! layer thickness" > ./set_run/sc_compiled/input_phase_field.f90
     echo "$height                         ! height" >> ./set_run/sc_compiled/input_phase_field.f90
+  elif [ "$in_condphi" == "10" ]; then
+    echo "$meanphi                        ! mean value of phi" > ./set_run/sc_compiled/input_phase_field.f90
+    echo "$noiseamp                       ! noise amplitude" >> ./set_run/sc_compiled/input_phase_field.f90
   fi
 fi
 

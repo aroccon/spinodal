@@ -104,6 +104,10 @@ elseif(in_cond_phi.eq.7)then
  write(*,'(1x,a)') 'Initialize Drop attached to the bottom wall'
 elseif(in_cond_phi.eq.8)then
  write(*,'(1x,a)') 'Initialize Drop kissing'
+elseif(in_cond_phi.eq.9)then
+ write(*,'(1x,a)') 'Initialize layer of phi=+1'
+elseif(in_cond_phi.eq.10)then
+ write(*,'(1x,a)') 'Initialize uniform phi + random noise (spinodal)'
  else
   write(*,'(1x,a)') 'Dafuq? Check in_cond_phi value'
  endif
