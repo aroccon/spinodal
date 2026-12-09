@@ -125,17 +125,17 @@ ly="2.0" # real (double)
 nstart="0" # integer
 
 # final time step
-nend="600000" #integer (up to 8 digits)
+nend="3000000" #integer (up to 8 digits)
 
 # frequency of solution saving in physical space
-dump="2000" # integer
+dump="10000" # integer
 
 # frequency of solution saving in spectral space
 sdump="-1" # integer
 
 # frequency of solution saving in spectral space, needed to restart the simulation
 #                       from a checkpoint if it crashes (those files are not kept)
-failure_dump="10" # integer
+failure_dump="10000" # integer
 
 # Run time statistics calculation parameters
 # frequency of statistics calculation (leave -1 to skip statistics calculation)
@@ -154,7 +154,7 @@ budget_flag="0" # 0 to skip budget calculation, 1 to do it
 spectra_flag="0" # 0 to skip power spectra calculation, 1 to do it
 
 # dt
-dt="0.5e-5" # real (exponential)
+dt="1.0e-6" # real (exponential)
 
 # 0: no-slip
 # 1: free-slip
