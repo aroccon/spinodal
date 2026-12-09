@@ -67,7 +67,7 @@ fftw_flag="0"
 # PAY ATTENTION TO VARIABLE TIPE #
 
 # number of grid points (edit only exponent)
-ix="8" # integer
+ix="11" # integer
 iy="8" # integer
 iz="8" # integer
 
@@ -101,7 +101,7 @@ nt_restart="0" # integer
 # 5 : shear flow y direction
 # 6 : shear flow x direction
 # always keep list of initial conditions updated
-incond="0" # integer
+incond="1" # integer
 
 # Reynolds number
 Re="150.0" # real (double)
@@ -118,17 +118,17 @@ cpi_flag="0" #if activated, gradpx should be set to -1.
 repow="100.0" #B*Re_pi - re used to control the pressure gradient
 
 # domain size, divided by pi (z size is always 2, between -1 and 1)
-lx="4.0" # real (double)
+lx="16.0" # real (double)
 ly="2.0" # real (double)
 
 # initial time step
 nstart="0" # integer
 
 # final time step
-nend="10" #integer (up to 8 digits)
+nend="600000" #integer (up to 8 digits)
 
 # frequency of solution saving in physical space
-dump="500" # integer
+dump="2000" # integer
 
 # frequency of solution saving in spectral space
 sdump="-1" # integer
@@ -154,7 +154,7 @@ budget_flag="0" # 0 to skip budget calculation, 1 to do it
 spectra_flag="0" # 0 to skip power spectra calculation, 1 to do it
 
 # dt
-dt="0.5e-4" # real (exponential)
+dt="0.5e-5" # real (exponential)
 
 # 0: no-slip
 # 1: free-slip
@@ -169,7 +169,7 @@ bc_lb="0" # integer
 ################################################################################
 # Phase field only
 # phase field flag, 0: phase field deactivated, 1: phase field activated
-phi_flag="0" # integer
+phi_flag="1" # integer
 
 # Models selection for phi, different formulations used to improve mass conservation
 # Models 0-6 Cahn-Hilliard is solved (4th order), Model 7-8 Allen-Cahn is solved (2nd order)
@@ -211,13 +211,13 @@ muinfmuzero="0.1"
 exp_non_new="0.9"
 
 # Weber number
-We="1.0" # real (double)
+We="0.0015" # real (double)
 
 # Cahn number
-Ch="0.02" # real (double)
+Ch="0.04" # real (double)
 
 # Peclet number
-Pe="150.0" # real (double)
+Pe="1.0" # real (double)
 
 # Froud number
 Fr="0.1" # real (double)
@@ -267,7 +267,7 @@ stuart="1.0" # real (double)
 # 8: 2x 2D Droplets in kissing mode. (radius, ygap , zgap)
 # 9: Layer of phi=+1 (mean height, thickness)
 # 10: Uniform value + random noise, for spinodal decomposition (meanphi, noiseamp)
-in_condphi="3" # integer
+in_condphi="10" # integer
 radius="0.5" # real (double)
 height="0.0" # real (double)
 wave_amp_x="0.0" # real (double)
