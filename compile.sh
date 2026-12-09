@@ -1,6 +1,6 @@
 # cluster: "leonardo" (Leonardo Booster), "vega" (Vega GPU partition) or "marge" (local, 2x RTX PRO 6000 Blackwell)
 # both are NVHPC/OpenACC GPU builds: machine flag 22 in the sources (nvfortran ieee_is_nan)
-cluster="leonardo"
+cluster="vega"
 machine="22"
 echo ""
 echo "=============================================================================="
