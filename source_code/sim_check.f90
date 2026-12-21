@@ -146,41 +146,38 @@ use phase_field
 use mpi
 
 double precision :: int_1, sum_xy(fpz),sglob(nz),column(nz)
-double precision :: top(nx,fpz,fpy)
+double precision :: s
 
-integer :: k
+integer :: i,j,k
 
-!$acc parallel loop collapse(3)
-do j=1,fpy
-  do k=1,fpz
+! number of points with phi>0 in each z plane, computed on the GPU with a reduction (no
+! nx*fpz*fpy temporary: an automatic array is not managed memory, and copying it host<->device
+! cost ~0.5 GB of PCIe traffic per step at 2048x256x257 on 4 ranks)
+!$acc parallel loop gang private(s) copyout(sum_xy)
+do k=1,fpz
+  s=0.0d0
+  !$acc loop vector collapse(2) reduction(+:s)
+  do j=1,fpy
     do i=1,nx
-      if(phi(i,k,j).gt.0.0d0)then
-        top(i,k,j)=1.0d0
-      else
-        top(i,k,j)=0.0d0
-      endif
+      if(phi(i,k,j).gt.0.0d0) s=s+1.0d0
     enddo
   enddo
+  sum_xy(k)=s
 enddo
 
-!$acc kernels
-sum_xy=sum(sum(top,3),1)
 sglob=0.0d0
 sglob(fstart(2)+1:fstart(2)+fpz)=sum_xy
-!$acc end kernels
 
 call mpi_reduce(sglob,column,nz,mpi_double_precision,mpi_sum,0,flow_comm,ierr)
 
-!$acc kernels
+! integrate column and save in int_1 (host, nz values; meaningful on rank 0)
 int_1=0.0d0
-! integrate column and save in int_1
 do k=1,nz-1
   int_1=int_1+(column(k)+column(k+1))*(z(k)-z(k+1))*0.5d0
 enddo
 
 ! int_1 *dx*dy
 int_1=int_1*xl*yl/dble((nx-1)*(ny-1))
-!$acc end kernels
 
 return
 end

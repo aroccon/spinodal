@@ -13,7 +13,11 @@ use particle
 use dual_grid
 
 double precision, allocatable, dimension(:,:,:,:) :: s1,s2,s3,sphi,hphi,spsi,hpsi,stheta,htheta
-double precision, dimension(spx,nz,spy,2) :: h1,h2,h3,h,omega
+! Work arrays: allocatable + save, NOT automatic (stack) arrays. With -gpu=mem:managed only
+! allocatable data is in managed memory; an automatic array lives on the host stack and every
+! OpenACC compute region that touches it copies it host<->device over PCIe (~270 MB per array
+! at 2048x256x257 on 4 ranks): suspected cause of the 7 s/step on Vega.
+double precision, allocatable, save, dimension(:,:,:,:) :: h1,h2,h3,h,omega
 
 integer :: ntime
 
@@ -31,6 +35,12 @@ integer :: ntime
 #define expz expansionz
 #define cpiflag cpicompflag
 
+
+! persistent work arrays (allocated once, managed memory)
+if(.not.allocated(h1))then
+ allocate(h1(spx,nz,spy,2),h2(spx,nz,spy,2),h3(spx,nz,spy,2))
+ allocate(h(spx,nz,spy,2),omega(spx,nz,spy,2))
+endif
 
 ! flow part
 if(rank.lt.flow_comm_lim)then

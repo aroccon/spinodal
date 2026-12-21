@@ -38,9 +38,18 @@ if [ -d ./set_run/sc_compiled ]; then cd ./set_run; fi
 chmod +x ./binder_vega.sh
 
 # PROFILE=1: profile every rank with nsys, one report per rank (report_<rank>.nsys-rep)
+# delay: skip plan creation and initialization; duration: a few full time steps
 PROFILE=0
 PROFDELAY=30
-PROFDUR=1
+PROFDUR=20
+# ACC_TIME=1: OpenACC per-region timing (kernels and host<->device copies, incl. implicit
+# copies of non-managed arrays), printed by each rank at exit; run a few steps (nend) only.
+# Do not combine with PROFILE=1.
+ACC_TIME=0
+if [ "$ACC_TIME" == "1" ]; then
+  export NVCOMPILER_ACC_TIME=1
+  MPIOPT_ACC="-x NVCOMPILER_ACC_TIME=1"
+fi
 
 # LAUNCHER=mpirun: HPC-X mpirun as in MHIT36 (default)
 # LAUNCHER=srun: Slurm starts the ranks (PMIx)
@@ -62,7 +71,7 @@ nvidia-smi -L
 ls -l ./sc_compiled/flow36
 
 if [ "$PROFILE" == "1" ]; then
-  PROFCMD="nsys profile -t cuda,nvtx --sample=none --cpuctxsw=none --delay=$PROFDELAY --duration=$PROFDUR -o report_%q{OMPI_COMM_WORLD_RANK}"
+  PROFCMD="nsys profile -t cuda,nvtx,openacc,mpi --mpi-impl=openmpi --sample=none --cpuctxsw=none --delay=$PROFDELAY --duration=$PROFDUR -o report_%q{OMPI_COMM_WORLD_RANK}"
 else
   PROFCMD=""
 fi
@@ -72,7 +81,7 @@ if [ "$LAUNCHER" == "srun" ]; then
 else
   # --bind-to none: Open MPI's own core binding picked cores outside the Slurm allocation
   # (hwloc_set_cpubind error on gn27); the Slurm cgroup already confines the ranks
-  mpirun -np NUMTASKS --rank-by core --bind-to none $MPIOPT ./binder_vega.sh $PROFCMD ./sc_compiled/flow36
+  mpirun -np NUMTASKS --rank-by core --bind-to none $MPIOPT $MPIOPT_ACC ./binder_vega.sh $PROFCMD ./sc_compiled/flow36
 fi
 
 # submit script with sbatch

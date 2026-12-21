@@ -7,9 +7,15 @@ use wavenumber
 use sim_par
 
 double precision, dimension(spx,nz,spy,2) :: h1, h2, h3, h
-double precision, dimension(spx,nz,spy,2) :: du,ddu
+! Work arrays: allocatable + save, NOT automatic (stack) arrays. With -gpu=mem:managed only
+! allocatable data is in managed memory; an automatic array lives on the host stack and every
+! OpenACC compute region that touches it copies it host<->device over PCIe (~270 MB per array
+! at 2048x256x257 on 4 ranks): suspected cause of the 7 s/step on Vega.
+double precision, allocatable, save, dimension(:,:,:,:) :: du,ddu
 
 integer :: i,j
+
+if(.not.allocated(du)) allocate(du(spx,nz,spy,2),ddu(spx,nz,spy,2))
 
 
 ! h1
