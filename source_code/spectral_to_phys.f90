@@ -86,7 +86,9 @@ endif
 
  call stage_alloc(s2,spx,npz,ny)
 ! call nvtxStartRange("XY2XZ",2)
+ call prof_push('transpose')
  call xy2xz(u,s2,dims,ngx,npx,ngy,npy,ngz,npz)
+ call prof_pop
  !call nvtxEndRange
  u=>s2
 
@@ -128,7 +130,9 @@ endif
 
  call stage_alloc(s3,nx/2+1,npz,npy)
  !call nvtxStartRange("XZ2YZ",2)
+ call prof_push('transpose')
  call xz2yz(u,s3,dims,ngx,npx,ngy,npy,ngz,npz)
+ call prof_pop
  !call nvtxEndRange
  u=>s3
 
@@ -241,7 +245,9 @@ endif
  deallocate(u)
  allocate(u(spxpsi,npz,npsiy,2))
 
+ call prof_push('transpose')
  call xy2xz_fg(wa,u,dims,ngx,npx,ngy,npy,ngz,npz)
+ call prof_pop
 
  deallocate(wa)
 
@@ -284,7 +290,9 @@ endif
  deallocate(u)
  allocate(u(npsix/2+1,npz,npy,2))
 
+ call prof_push('transpose')
  call xz2yz_fg(wa,u,dims,ngx,npx,ngy,npy,ngz,npz)
+ call prof_pop
 
  deallocate(wa)
 

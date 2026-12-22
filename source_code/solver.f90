@@ -55,7 +55,9 @@ if(rank.lt.flow_comm_lim)then
  !$acc end kernels
 
  ! calculate convective terms of N-S equation and store them in s1,s2,s3
+ call prof_push('convective_ns')
  call convective_ns(s1,s2,s3)
+ call prof_pop
 
 ! add mean pressure gradient to S term
 #if cpiflag == 0
@@ -89,7 +91,9 @@ if(rank.lt.flow_comm_lim)then
 
 ! add non-linear part of phase field to N-S non-linear terms
 #if phiflag == 1
+ call prof_push('phi_non_linear')
  call phi_non_linear(s1,s2,s3)
+ call prof_pop
 #endif
 
 ! add temperature contribution to N-S non-linear terms (Boussinesq)
@@ -108,9 +112,13 @@ if(rank.lt.flow_comm_lim)then
  ! for first time step the code uses an explicit Euler algorithm,
  ! while from the second time step on an Adams-Bashforth algorithm
  if (ntime.eq.nstart+1)then
+   call prof_push('euler')
    call euler(s1,s2,s3,h1,h2,h3)
+   call prof_pop
  else
+   call prof_push('adams_bashforth')
    call adams_bashforth(s1,s2,s3,h1,h2,h3)
+   call prof_pop
  endif
 
 !openACC: adding the useless +0.0d0, Memory movement on GPUs and there is performance gain
@@ -126,16 +134,24 @@ if(rank.lt.flow_comm_lim)then
  deallocate(s3)
 
  ! add linear contribution to history term
+ call prof_push('hist_term')
  call hist_term(h1,h2,h3,h)
+ call prof_pop
 
  ! solve Helmholtz equation for w
+ call prof_push('calculate_w')
  call calculate_w(h)
+ call prof_pop
 
  ! solve Helmholtz equation for omega_z and store in h1
+ call prof_push('calculate_omega')
  call calculate_omega(h1,h2,omega)
+ call prof_pop
 
  ! calculate u,v from continuity and vorticity definition
+ call prof_push('calculate_uv')
  call calculate_uv(omega,h1,h2)
+ call prof_pop
 
  call chop_modes(uc)
  call chop_modes(vc)
@@ -144,20 +160,44 @@ if(rank.lt.flow_comm_lim)then
  ! only if surfactant calculated on finer grid than phase field
 #if expx != 1 || expy != 1 || expz != 1
  ! for phase field calculation
+ call prof_push('S2P')
  call spectral_to_phys(uc,u,1)
+ call prof_pop
+ call prof_push('S2P')
  call spectral_to_phys(vc,v,1)
+ call prof_pop
+ call prof_push('S2P')
  call spectral_to_phys(wc,w,1)
+ call prof_pop
  ! for surfactant calculation
+ call prof_push('coarse2fine')
  call coarse2fine(uc,uc_fg)
+ call prof_pop
+ call prof_push('S2P_fg')
  call spectral_to_phys_fg(uc_fg,u_fg,1)
+ call prof_pop
+ call prof_push('coarse2fine')
  call coarse2fine(vc,vc_fg)
+ call prof_pop
+ call prof_push('S2P_fg')
  call spectral_to_phys_fg(vc_fg,v_fg,1)
+ call prof_pop
+ call prof_push('coarse2fine')
  call coarse2fine(wc,wc_fg)
+ call prof_pop
+ call prof_push('S2P_fg')
  call spectral_to_phys_fg(wc_fg,w_fg,1)
+ call prof_pop
 #else
+ call prof_push('S2P')
  call spectral_to_phys(uc,u,1)
+ call prof_pop
+ call prof_push('S2P')
  call spectral_to_phys(vc,v,1)
+ call prof_pop
+ call prof_push('S2P')
  call spectral_to_phys(wc,w,1)
+ call prof_pop
  !This is only a backup copy not used with ex* = 1, gpu code skip this part (strong slow down)
 #if openaccflag == 0
   uc_fg=uc
@@ -174,12 +214,18 @@ if(rank.lt.flow_comm_lim)then
  allocate(sphi(spx,nz,spy,2))
  allocate(hphi(spx,nz,spy,2))
  ! calculate non-linear terms of Cahn-Hilliard equation
+ call prof_push('sterm_ch')
  call sterm_ch(sphi)
+ call prof_pop
 
  if (ntime.eq.nstart+1)then
+   call prof_push('euler_phi')
    call euler_phi(sphi,hphi)
+   call prof_pop
  else
+   call prof_push('adams_bashforth_phi')
    call adams_bashforth_phi(sphi,hphi)
+   call prof_pop
  endif
 
  !$acc kernels
@@ -195,7 +241,9 @@ if(rank.lt.flow_comm_lim)then
 
  ! Solving Cahn-Hilliard equation, 4th order (phicor 0 to 6)
 #if phicorflag != 7
+ call prof_push('calculate_phi')
  call calculate_phi(hphi)
+ call prof_pop
 #endif 
 ! Solving Allen-Cahn equation, 2nd order (phicor 7 or 8)
 #if (phicorflag == 7 || phicorflag == 8)

@@ -63,8 +63,12 @@ do j=1,spy
   enddo
 enddo
 
+call prof_push('S2P')
 call spectral_to_phys(uc,u,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 
 allocate(convf(nx,fpz,fpy))
 
@@ -86,8 +90,12 @@ do j=1,spy
   enddo
 enddo
 
+call prof_push('S2P')
 call spectral_to_phys(vc,v,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 
 !$acc parallel loop collapse(3)
 do j=1,fpy
@@ -101,8 +109,12 @@ enddo
 ! w*(d phi /dz)
 call dz(phic,a1)
 
+call prof_push('S2P')
 call spectral_to_phys(wc,w,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 
 !$acc parallel loop collapse(3)
 do j=1,fpy
@@ -113,7 +125,9 @@ do j=1,fpy
   enddo
 enddo
 
+call prof_push('P2S')
 call phys_to_spectral(convf,a1,1)
+call prof_pop
 
 deallocate(convf)
 ! sum all the convective terms to sphi
@@ -124,7 +138,9 @@ sphi=sphi-a1
 a1f=phi**(3.0d0)
 !$acc end kernels
 
+call prof_push('P2S')
 call phys_to_spectral(a1f,a1,1)
+call prof_pop
 
 allocate(a2(spx,nz,spy,2))
 allocate(a3(spx,nz,spy,2))
@@ -184,8 +200,12 @@ do j=1,spy
   enddo
 enddo
 
+call prof_push('S2P')
 call spectral_to_phys(uc,u,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 
 allocate(convf(nx,fpz,fpy))
 
@@ -212,8 +232,12 @@ do j=1,spy
   enddo
 enddo
 
+call prof_push('S2P')
 call spectral_to_phys(vc,v,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 
 !$acc parallel loop collapse(3)
 do j=1,fpy
@@ -233,8 +257,12 @@ phiny=a1f
 ! w*(d phi /dz)
 call dz(phic,a1)
 
+call prof_push('S2P')
 call spectral_to_phys(wc,w,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 
 !$acc parallel loop collapse(3)
 do j=1,fpy
@@ -250,7 +278,9 @@ allocate(phinz(nx,fpz,fpy))
 phinz=a1f
 !$acc end kernels
 
+call prof_push('P2S')
 call phys_to_spectral(convf,a1,1)
+call prof_pop
 
 deallocate(convf)
 ! sum all the convective terms to sphi
@@ -295,9 +325,15 @@ deallocate(phinx,phiny,phinz)
 allocate(a2(spx,nz,spy,2))
 allocate(a3(spx,nz,spy,2))
 
+call prof_push('P2S')
 call phys_to_spectral(a4f,a1,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a5f,a2,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a6f,a3,1)
+call prof_pop
 
 deallocate(a4f,a5f,a6f)
 
@@ -336,7 +372,9 @@ deallocate(a4,a5,a6)
 a1f=phi**(3.0d0)
 !$acc end kernels
 
+call prof_push('P2S')
 call phys_to_spectral(a1f,a1,1)
+call prof_pop
 
 call dz(a1,a2)
 call dz(a2,a3)
@@ -397,8 +435,12 @@ do j=1,spy
   enddo
 enddo
 
+call prof_push('S2P')
 call spectral_to_phys(uc,u,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 allocate(phinx(nx,fpz,fpy))
 !$acc kernels
 phinx=a1f
@@ -424,8 +466,12 @@ do j=1,spy
   enddo
 enddo
 
+call prof_push('S2P')
 call spectral_to_phys(vc,v,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 allocate(phiny(nx,fpz,fpy))
 !$acc kernels
 phiny=a1f
@@ -443,8 +489,12 @@ enddo
 ! w*(d phi /dz)
 call dz(phic,a1)
 
+call prof_push('S2P')
 call spectral_to_phys(wc,w,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 allocate(phinz(nx,fpz,fpy))
 !$acc kernels
 phinz=a1f
@@ -459,7 +509,9 @@ do j=1,fpy
   enddo
 enddo
 
+call prof_push('P2S')
 call phys_to_spectral(convf,a1,1)
+call prof_pop
 deallocate(convf)
 ! sum all the convective terms to sphi
 !$acc kernels
@@ -471,7 +523,9 @@ sphi=sphi-a1
 a1f=phi**(3d0)
 !$acc end kernels
 
+call prof_push('P2S')
 call phys_to_spectral(a1f,a1,1)
+call prof_pop
 
 allocate(a2(spx,nz,spy,2))
 allocate(a3(spx,nz,spy,2))
@@ -525,9 +579,15 @@ allocate(a4f(nx,fpz,fpy))
 allocate(a5f(nx,fpz,fpy))
 allocate(a6f(nx,fpz,fpy))
 
+call prof_push('S2P')
 call spectral_to_phys(a1,a4f,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a2,a5f,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a3,a6f,1)
+call prof_pop
 
 !$acc kernels
 a1f=1d0-phi**(2d0)
@@ -596,9 +656,15 @@ enddo
 
 deallocate(a1f,phinx,phiny,phinz)
 
+call prof_push('P2S')
 call phys_to_spectral(a4f,a1,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a5f,a2,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a6f,a3,1)
+call prof_pop
 
 ! COMPUITING THE DIVERGENCE OF THE CORRECTION
 allocate(a4(spx,nz,spy,2))
@@ -671,8 +737,12 @@ do j=1,spy
   enddo
 enddo
 
+call prof_push('S2P')
 call spectral_to_phys(uc,u,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 
 allocate(convf(nx,fpz,fpy))
 
@@ -699,8 +769,12 @@ do j=1,spy
   enddo
 enddo
 
+call prof_push('S2P')
 call spectral_to_phys(vc,v,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 
 !$acc parallel loop collapse(3)
 do j=1,fpy
@@ -719,8 +793,12 @@ phiny=a1f
 ! w*(d phi /dz)
 call dz(phic,a1)
 
+call prof_push('S2P')
 call spectral_to_phys(wc,w,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 
 !$acc parallel loop collapse(3)
 do j=1,fpy
@@ -736,7 +814,9 @@ allocate(phinz(nx,fpz,fpy))
 phinz=a1f
 !$acc end kernels
 
+call prof_push('P2S')
 call phys_to_spectral(convf,a1,1)
+call prof_pop
 
 deallocate(convf)
 ! sum all the convective terms to sphi
@@ -781,9 +861,15 @@ deallocate(phinx,phiny,phinz)
 allocate(a2(spx,nz,spy,2))
 allocate(a3(spx,nz,spy,2))
 
+call prof_push('P2S')
 call phys_to_spectral(a4f,a1,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a5f,a2,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a6f,a3,1)
+call prof_pop
 
 deallocate(a4f,a5f,a6f)
 
@@ -826,7 +912,9 @@ nabc=(lamphi/pe)*nabc-(lamphi/(dsqrt(2d0)*ch*pe))*(a4+a5+a6)
 !$acc end kernels
 deallocate(a4,a5,a6)
 allocate(nabcf(nx,fpz,fpy))
+call prof_push('S2P')
 call spectral_to_phys(nabc,nabcf,1)
+call prof_pop
 
 !$acc parallel loop collapse(3)
 do j=1,fpy
@@ -836,7 +924,9 @@ do j=1,fpy
     enddo
   enddo
 enddo
+call prof_push('P2S')
 call phys_to_spectral(nabcf,nabc,1)
+call prof_pop
 deallocate(nabcf)
 
 !$acc kernels
@@ -850,7 +940,9 @@ deallocate(nabc)
 a1f=phi**(3.0d0)
 !$acc end kernels
 
+call prof_push('P2S')
 call phys_to_spectral(a1f,a1,1)
+call prof_pop
 
 call dz(a1,a2)
 call dz(a2,a3)
@@ -908,8 +1000,12 @@ do j=1,spy
   enddo
 enddo
 
+call prof_push('S2P')
 call spectral_to_phys(uc,u,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 
 allocate(convf(nx,fpz,fpy))
 
@@ -936,8 +1032,12 @@ do j=1,spy
   enddo
 enddo
 
+call prof_push('S2P')
 call spectral_to_phys(vc,v,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 
 !$acc parallel loop collapse(3)
 do j=1,fpy
@@ -956,8 +1056,12 @@ phiny=a1f
 ! w*(d phi /dz)
 call dz(phic,a1)
 
+call prof_push('S2P')
 call spectral_to_phys(wc,w,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 
 !$acc parallel loop collapse(3)
 do j=1,fpy
@@ -973,7 +1077,9 @@ allocate(phinz(nx,fpz,fpy))
 phinz=a1f
 !$acc end kernels
 
+call prof_push('P2S')
 call phys_to_spectral(convf,a1,1)
+call prof_pop
 
 deallocate(convf)
 ! sum all the convective terms to sphi
@@ -986,7 +1092,9 @@ sphi=sphi-a1
 a1f=phi**(3.0d0)
 !$acc end kernels
 
+call prof_push('P2S')
 call phys_to_spectral(a1f,a1,1)
+call prof_pop
 
 allocate(a2(spx,nz,spy,2))
 allocate(a3(spx,nz,spy,2))
@@ -1055,9 +1163,15 @@ deallocate(phinx,phiny,phinz,a1f)
 allocate(a2(spx,nz,spy,2))
 allocate(a3(spx,nz,spy,2))
 
+call prof_push('P2S')
 call phys_to_spectral(a4f,a1,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a5f,a2,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a6f,a3,1)
+call prof_pop
 
 deallocate(a4f,a5f,a6f)
 
@@ -1130,8 +1244,12 @@ do j=1,spy
   enddo
 enddo
 
+call prof_push('S2P')
 call spectral_to_phys(uc,u,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 allocate(phinx(nx,fpz,fpy))
 !$acc kernels
 phinx=a1f
@@ -1157,8 +1275,12 @@ do j=1,spy
   enddo
 enddo
 
+call prof_push('S2P')
 call spectral_to_phys(vc,v,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 allocate(phiny(nx,fpz,fpy))
 !$acc kernels
 phiny=a1f
@@ -1176,8 +1298,12 @@ enddo
 ! w*(d phi /dz)
 call dz(phic,a1)
 
+call prof_push('S2P')
 call spectral_to_phys(wc,w,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 allocate(phinz(nx,fpz,fpy))
 !$acc kernels
 phinz=a1f
@@ -1192,7 +1318,9 @@ do j=1,fpy
   enddo
 enddo
 
+call prof_push('P2S')
 call phys_to_spectral(convf,a1,1)
+call prof_pop
 deallocate(convf)
 ! sum all the convective terms to sphi
 !$acc kernels
@@ -1204,7 +1332,9 @@ sphi=sphi-a1
 a1f=phi**(3d0)
 !$acc end kernels
 
+call prof_push('P2S')
 call phys_to_spectral(a1f,a1,1)
+call prof_pop
 
 allocate(a2(spx,nz,spy,2))
 allocate(a3(spx,nz,spy,2))
@@ -1258,9 +1388,15 @@ allocate(a4f(nx,fpz,fpy))
 allocate(a5f(nx,fpz,fpy))
 allocate(a6f(nx,fpz,fpy))
 
+call prof_push('S2P')
 call spectral_to_phys(a1,a4f,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a2,a5f,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a3,a6f,1)
+call prof_pop
 
 !$acc kernels
 a1f=1d0-phi**(2d0)
@@ -1289,9 +1425,15 @@ enddo
 
 deallocate(a1f,phinx,phiny,phinz)
 
+call prof_push('P2S')
 call phys_to_spectral(a4f,a1,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a5f,a2,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a6f,a3,1)
+call prof_pop
 
 ! COMPUITING THE DIVERGENCE OF THE CORRECTION
 allocate(a4(spx,nz,spy,2))
@@ -1361,8 +1503,12 @@ do j=1,spy
   enddo
 enddo
 
+call prof_push('S2P')
 call spectral_to_phys(uc,u,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 allocate(phinx(nx,fpz,fpy))
 !$acc kernels
 phinx=a1f
@@ -1388,8 +1534,12 @@ do j=1,spy
   enddo
 enddo
 
+call prof_push('S2P')
 call spectral_to_phys(vc,v,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 allocate(phiny(nx,fpz,fpy))
 !$acc kernels
 phiny=a1f
@@ -1407,8 +1557,12 @@ enddo
 ! w*(d phi /dz)
 call dz(phic,a1)
 
+call prof_push('S2P')
 call spectral_to_phys(wc,w,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 allocate(phinz(nx,fpz,fpy))
 !$acc kernels
 phinz=a1f
@@ -1424,7 +1578,9 @@ do j=1,fpy
   enddo
 enddo
 
+call prof_push('P2S')
 call phys_to_spectral(convf,a1,1)
+call prof_pop
 
 deallocate(convf)
 ! sum all the convective terms to sphi
@@ -1470,9 +1626,15 @@ enddo
 
 deallocate(phinx,phiny,phinz)
 
+call prof_push('P2S')
 call phys_to_spectral(a4f,a1,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a5f,a2,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a6f,a3,1)
+call prof_pop
 
 ! computing the divergence of the normal 
 deallocate(a4f,a5f,a6f)
@@ -1502,7 +1664,9 @@ a1=a1+a2+a4
 !$acc end kernels
 
 ! curvature in physical
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 
 !! Check min and max of curvature
 maxk=0.0d0
@@ -1554,7 +1718,9 @@ do j=1,fpy
 enddo
 
 ! assembly in spectral
+call prof_push('P2S')
 call phys_to_spectral(a1f,a1,1)
+call prof_pop
 
 call dz(a1,a2)
 call dz(a2,a3)
@@ -1592,8 +1758,12 @@ do j=1,spy
   enddo
 enddo
 
+call prof_push('S2P')
 call spectral_to_phys(uc,u,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 
 allocate(phinx(nx,fpz,fpy))
 !$acc kernels
@@ -1620,8 +1790,12 @@ do j=1,spy
   enddo
 enddo
 
+call prof_push('S2P')
 call spectral_to_phys(vc,v,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 
 allocate(phiny(nx,fpz,fpy))
 !$acc kernels
@@ -1640,8 +1814,12 @@ enddo
 ! w*(d phi /dz)
 call dz(phic,a1)
 
+call prof_push('S2P')
 call spectral_to_phys(wc,w,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 
 allocate(phinz(nx,fpz,fpy))
 !$acc kernels
@@ -1657,7 +1835,9 @@ do j=1,fpy
   enddo
 enddo
 
+call prof_push('P2S')
 call phys_to_spectral(convf,a1,1)
+call prof_pop
 
 deallocate(convf)
 
@@ -1701,9 +1881,15 @@ deallocate(phinx,phiny,phinz)
 allocate(a2(spx,nz,spy,2))
 allocate(a3(spx,nz,spy,2))
 
+call prof_push('P2S')
 call phys_to_spectral(a4f,a1,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a5f,a2,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a6f,a3,1)
+call prof_pop
 
 deallocate(a4f,a5f,a6f)
 
@@ -1761,8 +1947,12 @@ do j=1,spy
   enddo
 enddo
 
+call prof_push('S2P')
 call spectral_to_phys(uc,u,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 
 
 allocate(convf(nx,fpz,fpy))
@@ -1785,8 +1975,12 @@ do j=1,spy
   enddo
 enddo
 
+call prof_push('S2P')
 call spectral_to_phys(vc,v,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 
 
 !$acc parallel loop collapse(3)
@@ -1801,8 +1995,12 @@ enddo
 ! w*(d phi /dz)
 call dz(phic,a1)
 
+call prof_push('S2P')
 call spectral_to_phys(wc,w,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a1,a1f,1)
+call prof_pop
 
 
 !$acc parallel loop collapse(3)
@@ -1814,7 +2012,9 @@ do j=1,fpy
   enddo
 enddo
 
+call prof_push('P2S')
 call phys_to_spectral(convf,a1,1)
+call prof_pop
 
 deallocate(convf)
 
@@ -1835,7 +2035,9 @@ do j=1,fpy
 enddo
 !$acc end kernels
 
+call prof_push('P2S')
 call phys_to_spectral(a1f,a1,1)
+call prof_pop
 
 ! to save the gradient of a1f (psi in the paper of Jain)
 allocate(a2(spx,nz,spy,2))
@@ -1869,9 +2071,15 @@ allocate(a3f(nx,fpz,fpy))
 allocate(a4f(nx,fpz,fpy))
 
 !X,Y,Z-derivative in spectral of the auxiliar function
+call prof_push('S2P')
 call spectral_to_phys(a2,a2f,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a3,a3f,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a4,a4f,1)
+call prof_pop
 
 
 ! Normal in physical space
@@ -1900,9 +2108,15 @@ do j=1,fpy
   enddo
 enddo
 
+call prof_push('P2S')
 call phys_to_spectral(a2f,a2,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a3f,a3,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a4f,a4,1)
+call prof_pop
 
 deallocate(a2f,a3f,a4f)
 allocate(a5(spx,nz,spy,2))

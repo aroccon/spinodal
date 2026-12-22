@@ -17,11 +17,19 @@ integer :: indx,indy
 integer :: i,j,k
 
 ! transform variables back to physical space and perform dealiasing
+call prof_push('S2P')
 call spectral_to_phys(uc,u,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(vc,v,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(wc,w,1)
+call prof_pop
 
+call prof_push('courant_check')
 call courant_check(u,v,w)
+call prof_pop
 
 allocate(uu(nx,fpz,fpy))
 allocate(uv(nx,fpz,fpy))
@@ -55,12 +63,24 @@ enddo
 
 
 ! transform products uu,uv, ...  in spectral space
+call prof_push('P2S')
 call phys_to_spectral(uu,uuc,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(uv,uvc,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(uw,uwc,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(vv,vvc,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(vw,vwc,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(ww,wwc,1)
+call prof_pop
 
 deallocate(uu)
 deallocate(uv)
@@ -151,11 +171,19 @@ allocate(uu(nx,fpz,fpy))
 allocate(vv(nx,fpz,fpy))
 allocate(ww(nx,fpz,fpy))
 
+call prof_push('S2P')
 call spectral_to_phys(s1,uu,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(s2,vv,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(s3,ww,1)
+call prof_pop
 
+call prof_push('S2P')
 call spectral_to_phys(phic,phi,1)
+call prof_pop
 
 #if match_dens == 2
 !$acc parallel loop collapse(3)
@@ -185,9 +213,15 @@ do j=1,fpy
 enddo
 #endif
 
+call prof_push('P2S')
 call phys_to_spectral(uu,s1,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(vv,s2,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(ww,s3,1)
+call prof_pop
 
 deallocate(uu)
 deallocate(vv)
