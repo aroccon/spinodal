@@ -128,7 +128,7 @@ integer :: mx,my,myl,myu
 integer :: starty
 integer :: color
 
-mx=floor(2.0d0/3.0d0*dble(nx/2+1))
+mx=nkx
 my=floor(2.0d0/3.0d0*dble(ny/2+1))+floor(2.0d0/3.0d0*dble(ny/2))
 myl=floor(2.0d0/3.0d0*dble(ny/2+1))
 myu=ny-floor(2.0d0/3.0d0*dble(ny/2))+1
@@ -170,7 +170,8 @@ elseif((cstart(3)+1.gt.myl).and.(cstart(3)+1.lt.myu)) then
     up=1
   endif
 elseif(cstart(3)+1.ge.myu) then
-  starty=myl+(cstart(3)-myu)
+  ! 0-based start in the file: y mode myu (1-based) is stored right after the first myl
+  starty=myl+(cstart(3)+1-myu)
   sy1=1
   sy2=spy
   up=1
@@ -231,7 +232,7 @@ integer :: mx,my,myl,myu
 integer :: starty
 integer :: color
 
-mx=floor(2.0d0/3.0d0*dble(npsix/2+1))
+mx=nkxpsi
 my=floor(2.0d0/3.0d0*dble(npsiy/2+1))+floor(2.0d0/3.0d0*dble(npsiy/2))
 myl=floor(2.0d0/3.0d0*dble(npsiy/2+1))
 myu=npsiy-floor(2.0d0/3.0d0*dble(npsiy/2))+1
@@ -273,7 +274,8 @@ elseif((cstartpsi(3)+1.gt.myl).and.(cstartpsi(3)+1.lt.myu)) then
     up_fg=1
   endif
 elseif(cstartpsi(3)+1.ge.myu) then
-  starty=myl+(cstartpsi(3)-myu)
+  ! 0-based start in the file: y mode myu (1-based) is stored right after the first myl
+  starty=myl+(cstartpsi(3)+1-myu)
   sy1_fg=1
   sy2_fg=spypsi
   up_fg=1
