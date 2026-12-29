@@ -41,10 +41,14 @@ integer :: i,j,k
 
 
 ! phi on coarse grid, physical space needed after surface force calculation
+call prof_push('S2P')
 call spectral_to_phys(phic,phi,1)
+call prof_pop
 
 ! calculate surface force
+call prof_push('coarse2fine')
 call coarse2fine(phic,phic_fg)
+call prof_pop
 
 call work_alloc(gradphix_fg,spxpsi,npsiz,spypsi,2)
 call work_alloc(gradphiy_fg,spxpsi,npsiz,spypsi,2)
@@ -68,13 +72,19 @@ do j=1,spypsi
   enddo
 enddo
 
+call prof_push('S2P_fg')
 call spectral_to_phys_fg(gradphix_fg,fgradphix_fg,1)
+call prof_pop
+call prof_push('S2P_fg')
 call spectral_to_phys_fg(gradphiy_fg,fgradphiy_fg,1)
+call prof_pop
 
 ! z component
 call dz_fg(phic_fg,gradphiz_fg)
 
+call prof_push('S2P_fg')
 call spectral_to_phys_fg(gradphiz_fg,fgradphiz_fg,1)
+call prof_pop
 
 ! phi gradient in physical space in fgradphix_fg,fgradphiy_fg,fgradphiz_fg
 
@@ -87,7 +97,9 @@ sigma=1.0d0
 !$acc end kernels
 #elif psiflag == 1
 ! Langmuir EOS for surface tension
+call prof_push('S2P_fg')
 call spectral_to_phys_fg(psic_fg,psi_fg,1)
+call prof_pop
 !$acc kernels
 sigma=1.0d0+el*log(1.0d0-psi_fg)
 ! check if sigma<0.5: avoid unphysical value of surface tension (easier way)
@@ -119,9 +131,15 @@ do j=1,fpypsi
   enddo
 enddo
 
+call prof_push('P2S_fg')
 call phys_to_spectral_fg(a4f_fg,gradphix_fg,1)
+call prof_pop
+call prof_push('P2S_fg')
 call phys_to_spectral_fg(a5f_fg,gradphiy_fg,1)
+call prof_pop
+call prof_push('P2S_fg')
 call phys_to_spectral_fg(a6f_fg,gradphiz_fg,1)
+call prof_pop
 
 call dz_fg(gradphiz_fg,a4_fg)
 
@@ -153,8 +171,12 @@ do j=1,fpypsi
   enddo
 enddo
 
+call prof_push('P2S_fg')
 call phys_to_spectral_fg(a4f_fg,gradphix_fg,1)
+call prof_pop
+call prof_push('P2S_fg')
 call phys_to_spectral_fg(a5f_fg,gradphiy_fg,1)
+call prof_pop
 
 ! d Tyz/dz (gradphiz_fg: work array)
 call dz_fg(gradphiy_fg,gradphiz_fg)
@@ -172,7 +194,9 @@ do j=1,spypsi
 enddo
 
 ! d Tzz/dz
+call prof_push('P2S_fg')
 call phys_to_spectral_fg(a6f_fg,gradphix_fg,1)
+call prof_pop
 call dz_fg(gradphix_fg,gradphiz_fg)
 
 !$acc parallel loop collapse(3)
@@ -193,9 +217,15 @@ call work_alloc(gradphiy,spx,nz,spy,2)
 call work_alloc(gradphiz,spx,nz,spy,2)
 
 ! take a4,a5,a6 from fine to coarse grid, then add to NS S term
+call prof_push('fine2coarse')
 call fine2coarse(a4_fg,gradphix)
+call prof_pop
+call prof_push('fine2coarse')
 call fine2coarse(a5_fg,gradphiy)
+call prof_pop
+call prof_push('fine2coarse')
 call fine2coarse(a6_fg,gradphiz)
+call prof_pop
 
 #if match_dens == 2
 ! rescale NS equation if rhor > 1 for improved stability
@@ -239,9 +269,15 @@ do j=1,spy
 enddo
 call dz(phic,gradphiz)
 
+call prof_push('S2P')
 call spectral_to_phys(gradphix,fgradphix,0)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(gradphiy,fgradphiy,0)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(gradphiz,fgradphiz,0)
+call prof_pop
 
 threshold=0.9d0
 !$acc kernels
@@ -265,9 +301,15 @@ do j=1,fpy
 enddo
 !$acc end kernels
 
+call prof_push('P2S')
 call phys_to_spectral(fgradphix,gradphix,0)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(fgradphiy,gradphiy,0)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(fgradphiz,gradphiz,0)
+call prof_pop
 
 
 #if match_dens == 2
@@ -377,9 +419,15 @@ call work_alloc(a4f,nx,fpz,fpy)
 call work_alloc(a5f,nx,fpz,fpy)
 call work_alloc(a6f,nx,fpz,fpy)
 
+call prof_push('S2P')
 call spectral_to_phys(a4,a4f,0)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a5,a5f,0)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a6,a6f,0)
+call prof_pop
 
 !$acc kernels
 do j=1,fpy
@@ -394,9 +442,15 @@ do j=1,fpy
 enddo
 !$acc end kernels
 
+call prof_push('P2S')
 call phys_to_spectral(a4f,a4,0)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a5f,a5,0)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a6f,a6,0)
+call prof_pop
 
 call work_alloc(a7,spx,nz,spy,2)
 
@@ -453,9 +507,15 @@ call work_alloc(a4f,nx,fpz,fpy)
 call work_alloc(a5f,nx,fpz,fpy)
 call work_alloc(a6f,nx,fpz,fpy)
 
+call prof_push('S2P')
 call spectral_to_phys(a4,a4f,0)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a5,a5f,0)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a6,a6f,0)
+call prof_pop
 
 !$acc kernels
 do j=1,fpy
@@ -471,9 +531,15 @@ enddo
 !$acc end kernels
 
 
+call prof_push('P2S')
 call phys_to_spectral(a4f,a4,0)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a5f,a5,0)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a6f,a6,0)
+call prof_pop
 
 call work_alloc(a7,spx,nz,spy,2)
 
@@ -530,9 +596,15 @@ call work_alloc(a4f,nx,fpz,fpy)
 call work_alloc(a5f,nx,fpz,fpy)
 call work_alloc(a6f,nx,fpz,fpy)
 
+call prof_push('S2P')
 call spectral_to_phys(a4,a4f,0)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a5,a5f,0)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a6,a6f,0)
+call prof_pop
 
 !$acc kernels
 do j=1,fpy
@@ -548,9 +620,15 @@ enddo
 !$acc end kernels
 
 
+call prof_push('P2S')
 call phys_to_spectral(a4f,a4,0)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a5f,a5,0)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a6f,a6,0)
+call prof_pop
 
 call work_alloc(a7,spx,nz,spy,2)
 
@@ -627,12 +705,24 @@ call work_alloc(a7f,nx,fpz,fpy)
 call work_alloc(a8f,nx,fpz,fpy)
 call work_alloc(a9f,nx,fpz,fpy)
 
+call prof_push('S2P')
 call spectral_to_phys(a4,a4f,0)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a5,a5f,0)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a6,a6f,0)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a7,a7f,0)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a8,a8f,0)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a9,a9f,0)
+call prof_pop
 
 call work_alloc(viscnon,nx,fpz,fpy)
 
@@ -678,9 +768,15 @@ call work_alloc(a5,spx,nz,spy,2)
 call work_alloc(a6,spx,nz,spy,2)
 call work_alloc(a7,spx,nz,spy,2)
 
+call prof_push('P2S')
 call phys_to_spectral(a10f,a4,0)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a11f,a5,0)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a12f,a6,0)
+call prof_pop
 
 !$acc parallel loop collapse(3)
 do j=1,spy
@@ -724,9 +820,15 @@ enddo
 
 
 
+call prof_push('P2S')
 call phys_to_spectral(a10f,a4,0)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a11f,a5,0)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a12f,a6,0)
+call prof_pop
 
 !$acc parallel loop collapse(3)
 do j=1,spy
@@ -767,9 +869,15 @@ enddo
 !$acc end kernels
 
 
+call prof_push('P2S')
 call phys_to_spectral(a10f,a4,0)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a11f,a5,0)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a12f,a6,0)
+call prof_pop
 
 
 !$acc parallel loop collapse(3)
@@ -835,9 +943,15 @@ call work_alloc(a4f,nx,fpz,fpy)
 call work_alloc(a5f,nx,fpz,fpy)
 call work_alloc(a6f,nx,fpz,fpy)
 
+call prof_push('S2P')
 call spectral_to_phys(a4,a4f,0)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a5,a5f,0)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a6,a6f,0)
+call prof_pop
 
 !$acc kernels
 do j=1,fpy
@@ -852,9 +966,15 @@ do j=1,fpy
 enddo
 !$acc end kernels
 
+call prof_push('P2S')
 call phys_to_spectral(a4f,a4,0)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a5f,a5,0)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a6f,a6,0)
+call prof_pop
 
 call work_alloc(a7,spx,nz,spy,2)
 
@@ -911,9 +1031,15 @@ call work_alloc(a4f,nx,fpz,fpy)
 call work_alloc(a5f,nx,fpz,fpy)
 call work_alloc(a6f,nx,fpz,fpy)
 
+call prof_push('S2P')
 call spectral_to_phys(a4,a4f,0)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a5,a5f,0)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a6,a6f,0)
+call prof_pop
 
 !$acc kernels
 do j=1,fpy
@@ -928,9 +1054,15 @@ do j=1,fpy
 enddo
 !$acc end kernels
 
+call prof_push('P2S')
 call phys_to_spectral(a4f,a4,0)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a5f,a5,0)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a6f,a6,0)
+call prof_pop
 
 call work_alloc(a7,spx,nz,spy,2)
 
@@ -987,9 +1119,15 @@ call work_alloc(a4f,nx,fpz,fpy)
 call work_alloc(a5f,nx,fpz,fpy)
 call work_alloc(a6f,nx,fpz,fpy)
 
+call prof_push('S2P')
 call spectral_to_phys(a4,a4f,0)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a5,a5f,0)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a6,a6f,0)
+call prof_pop
 
 !$acc kernels
 do j=1,fpy
@@ -1005,9 +1143,15 @@ enddo
 !$acc end kernels
 
 
+call prof_push('P2S')
 call phys_to_spectral(a4f,a4,0)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a5f,a5,0)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a6f,a6,0)
+call prof_pop
 
 call work_alloc(a7,spx,nz,spy,2)
 
@@ -1069,7 +1213,9 @@ enddo
 
 call work_alloc(a4,spx,nz,spy,2)
 
+call prof_push('P2S')
 call phys_to_spectral(a4f,a4,0)
+call prof_pop
 
 
 !$acc kernels
@@ -1101,7 +1247,9 @@ enddo
 
 call work_alloc(a4,spx,nz,spy,2)
 
+call prof_push('P2S')
 call phys_to_spectral(a4f,a4,0)
+call prof_pop
 
 
 !$acc kernels
@@ -1139,7 +1287,9 @@ enddo
 
 call work_alloc(a4,spx,nz,spy,2)
 
+call prof_push('P2S')
 call phys_to_spectral(a4f,a4,0)
+call prof_pop
 
 
 !$acc kernels
@@ -1172,7 +1322,9 @@ enddo
 
 call work_alloc(a4,spx,nz,spy,2)
 
+call prof_push('P2S')
 call phys_to_spectral(a4f,a4,0)
+call prof_pop
 
 
 !$acc kernels
@@ -1203,9 +1355,15 @@ a5=vc-vcp
 a6=wc-wcp
 !$acc end kernels
 
+call prof_push('S2P')
 call spectral_to_phys(a4,a4f,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a5,a5f,1)
+call prof_pop
+call prof_push('S2P')
 call spectral_to_phys(a6,a6f,1)
+call prof_pop
 
 #if match_dens == 0
 !$acc kernels
@@ -1238,9 +1396,15 @@ enddo
 #endif
 
 
+call prof_push('P2S')
 call phys_to_spectral(a4f,a4,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a5f,a5,1)
+call prof_pop
+call prof_push('P2S')
 call phys_to_spectral(a6f,a6,1)
+call prof_pop
 
 
 #if match_dens == 2
@@ -1279,7 +1443,9 @@ call work_alloc(a4f,nx,fpz,fpy)
 !$acc kernels
 a4f=phi+1.0d0
 !$acc end kernels
+call prof_push('P2S')
 call phys_to_spectral(a4f,a4,0)
+call prof_pop
 !$acc kernels
 s1=s1+body_d(1)*body_c*0.5d0*a4
 s2=s2+body_d(3)*body_c*0.5d0*a4
@@ -1293,7 +1459,9 @@ s3=s3+body_d(2)*body_c*0.5d0*a4
 ! no sense to have pressure gradient along z, i.e. sgradp_d
 #if sgradpflag == 1
 call work_alloc(a4,spx,nz,spy,2)
+call prof_push('P2S')
 call phys_to_spectral(phi,a4,0)
+call prof_pop
 !$acc kernels
 s1=s1+sgradp_d(1)*a4
 s2=s2+sgradp_d(3)*a4

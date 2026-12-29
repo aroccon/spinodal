@@ -99,7 +99,9 @@ npx=nsx
  call stage_alloc(s2,nsx,npz,ny)
 
  !call nvtxStartRange("YZ2XZ",2)
+ call prof_push('transpose')
  call yz2xz(uc,s2,dims,ngx,npx,ngy,npy,ngz,npz)
+ call prof_pop
  !call nvtxEndRange
  uc=>s2
 
@@ -140,7 +142,9 @@ rz=mod(nz,nzcpu)
  call stage_alloc(s3,nsx,nz,npy)
 
  !call nvtxStartRange("XZ2XY",2)
+ call prof_push('transpose')
  call xz2xy(uc,s3,dims,ngx,npx,ngy,npy,ngz,npz)
+ call prof_pop
  !call nvtxEndRange
  uc=>s3
 
@@ -266,7 +270,9 @@ npx=nsx
  allocate(uc(nsx,npz,npsiy,2))
 
 
+ call prof_push('transpose')
  call yz2xz_fg(wa,uc,dims,ngx,npx,ngy,npy,ngz,npz)
+ call prof_pop
 
  deallocate(wa)
 
@@ -308,7 +314,9 @@ rz=mod(npsiz,nzcpu)
  deallocate(uc)
  allocate(uc(nsx,npsiz,npy,2))
 
+ call prof_push('transpose')
  call xz2xy_fg(wa,uc,dims,ngx,npx,ngy,npy,ngz,npz)
+ call prof_pop
 
  deallocate(wa)
 #else

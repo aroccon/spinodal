@@ -23,27 +23,39 @@ character(len=5) :: namevar
  ! save fields at end of timestep according to ndump value
  if(mod(i,ndump).eq.0) then
   if(rank.eq.0) write(*,*) 'saving solution in physical space'
+  call prof_push('S2P')
   call spectral_to_phys(uc,u,0)
+  call prof_pop
   namevar='u'
   call write_output(u,i,namevar)
+  call prof_push('S2P')
   call spectral_to_phys(vc,v,0)
+  call prof_pop
   namevar='v'
   call write_output(v,i,namevar)
+  call prof_push('S2P')
   call spectral_to_phys(wc,w,0)
+  call prof_pop
   namevar='w'
   call write_output(w,i,namevar)
 #if phiflag == 1
+   call prof_push('S2P')
    call spectral_to_phys(phic,phi,0)
+   call prof_pop
    namevar='phi'
    call write_output(phi,i,namevar)
 #if psiflag == 1
+    call prof_push('S2P_fg')
     call spectral_to_phys_fg(psic_fg,psi_fg,0)
+    call prof_pop
     namevar='psi'
     call write_output_fg(psi_fg,i,namevar)
 #endif
 #endif
 #if tempflag == 1
+  call prof_push('S2P')
   call spectral_to_phys(thetac,theta,0)
+  call prof_pop
   namevar='T'
   call write_output(theta,i,namevar)
 #endif
@@ -107,27 +119,39 @@ character(len=5) :: namevar
  ! save fields at end of timestep according to ndump value
  if(mod(i,ndump).ne.0) then
   if(rank.eq.0) write(*,*) 'Writing final fields in physical space'
+  call prof_push('S2P')
   call spectral_to_phys(uc,u,0)
+  call prof_pop
   namevar='u'
   call write_output(u,i,namevar)
+  call prof_push('S2P')
   call spectral_to_phys(vc,v,0)
+  call prof_pop
   namevar='v'
   call write_output(v,i,namevar)
+  call prof_push('S2P')
   call spectral_to_phys(wc,w,0)
+  call prof_pop
   namevar='w'
   call write_output(w,i,namevar)
 #if phiflag == 1
+   call prof_push('S2P')
    call spectral_to_phys(phic,phi,0)
+   call prof_pop
    namevar='phi'
    call write_output(phi,i,namevar)
 #if psiflag == 1
+    call prof_push('S2P_fg')
     call spectral_to_phys_fg(psic_fg,psi_fg,0)
+    call prof_pop
     namevar='psi'
     call write_output_fg(psi_fg,i,namevar)
 #endif
 #endif
 #if tempflag == 1
+  call prof_push('S2P')
   call spectral_to_phys(thetac,theta,0)
+  call prof_pop
   namevar='T'
   call write_output(theta,i,namevar)
 #endif

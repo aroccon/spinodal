@@ -235,11 +235,15 @@ if(rank.lt.flow_comm_lim)then
 
   ! save initial fields
   if(restart.eq.0)then
+   call prof_push('save_flow_comm')
    call save_flow_comm(nstart)
+   call prof_pop
   endif
 
 #if phiflag == 1
+  call prof_push('integral_phi')
   call integral_phi(int_1)
+  call prof_pop
 #endif
 
  if(restart.eq.0)then
@@ -290,7 +294,9 @@ endif
     endif
 
 
+    call prof_push('solver')
     call solver(i)
+    call prof_pop
 
     ! save variables and stats (flow_comm)
     if(rank.lt.flow_comm_lim)then
@@ -300,7 +306,9 @@ endif
       call statistics
      endif
 #endif
+     call prof_push('save_flow_comm')
      call save_flow_comm(i)
+     call prof_pop
     endif
 
 #if particles == 1
@@ -497,3 +505,26 @@ call mpi_finalize(ierr)
 
 
 end program FLOW_36
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+! NVTX ranges for nsys (one per solver phase, transform and transpose); no-ops when the
+! code is built without -DUSE_NVTX. Report: nsys stats -r nvtx_sum report_0.nsys-rep
+! The OpenACC regions are synchronous, so a range's CPU time is also its GPU time.
+subroutine prof_push(name)
+#ifdef USE_NVTX
+use nvtx
+#endif
+character(len=*) :: name
+#ifdef USE_NVTX
+call nvtxStartRange(name)
+#endif
+end subroutine prof_push
+
+subroutine prof_pop
+#ifdef USE_NVTX
+use nvtx
+#endif
+#ifdef USE_NVTX
+call nvtxEndRange
+#endif
+end subroutine prof_pop

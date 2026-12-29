@@ -71,7 +71,12 @@ nvidia-smi -L
 ls -l ./sc_compiled/flow36
 
 if [ "$PROFILE" == "1" ]; then
-  PROFCMD="nsys profile -t cuda,nvtx,openacc,mpi --mpi-impl=openmpi --sample=none --cpuctxsw=none --delay=$PROFDELAY --duration=$PROFDUR -o report_%q{OMPI_COMM_WORLD_RANK}"
+  # PROFDELAY=0 PROFDUR=0: profile the whole run (use with a few steps, nend=5 in compile.sh)
+  PROFWIN=""
+  if [ "$PROFDELAY" != "0" ]; then PROFWIN="$PROFWIN --delay=$PROFDELAY"; fi
+  if [ "$PROFDUR" != "0" ]; then PROFWIN="$PROFWIN --duration=$PROFDUR"; fi
+  # unified-memory page faults: shows managed arrays migrating between host and GPU
+  PROFCMD="nsys profile -t cuda,nvtx,openacc,mpi --mpi-impl=openmpi --cuda-um-cpu-page-faults=true --cuda-um-gpu-page-faults=true --sample=none --cpuctxsw=none $PROFWIN -f true -o report_%q{OMPI_COMM_WORLD_RANK}"
 else
   PROFCMD=""
 fi
