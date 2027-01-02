@@ -279,6 +279,8 @@ endif
   string='time elapsed per timestep'
   do i=nstart+1,nend
 
+    ! range timers: mean over the steps nstart+2..nstart+6 (the first step pays the setup)
+    if(i.eq.nstart+2) call prof_reset
     stime=mpi_wtime()
 #ifdef USE_NVTX
     write(nvtx_label,'(a,i0)') 'step ',i
@@ -359,6 +361,9 @@ endif
 !      call write_time(string,mtime)
 !    endif
      if(rank.eq.0) call write_time(string,dtime)
+    if(i.ge.nstart+2 .and. i.eq.min(nstart+6,nend))then
+      if(rank.eq.0) call prof_report(i-nstart-1)
+    endif
 
 #ifdef _CUDA
     ! GPU memory in use after the first time step (all work arrays allocated): max over the ranks
@@ -507,24 +512,76 @@ call mpi_finalize(ierr)
 end program FLOW_36
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-! NVTX ranges for nsys (one per solver phase, transform and transpose); no-ops when the
-! code is built without -DUSE_NVTX. Report: nsys stats -r nvtx_sum report_0.nsys-rep
-! The OpenACC regions are synchronous, so a range's CPU time is also its GPU time.
+! Ranges (one per solver phase, transform and transpose): NVTX ranges for nsys when built with
+! -DUSE_NVTX, and wall-clock timers (module prof_timer) printed by prof_report. The OpenACC
+! regions are synchronous, so a range's CPU time is also its GPU time (a cuFFT call is charged
+! to the next synchronous region, in the same transform). Nested ranges are included in the
+! range around them (e.g. transpose in P2S/S2P, everything in solver).
 subroutine prof_push(name)
 #ifdef USE_NVTX
 use nvtx
 #endif
+use mpi
+use prof_timer
 character(len=*) :: name
+integer :: l,id
 #ifdef USE_NVTX
 call nvtxStartRange(name)
 #endif
+id=0
+do l=1,prof_nlab
+  if(prof_lab(l).eq.name)then
+    id=l
+    exit
+  endif
+enddo
+if(id.eq.0.and.prof_nlab.lt.prof_maxlab)then
+  prof_nlab=prof_nlab+1
+  id=prof_nlab
+  prof_lab(id)=name
+endif
+if(prof_depth.lt.prof_maxdepth)then
+  prof_depth=prof_depth+1
+  prof_id(prof_depth)=id
+  prof_tstart(prof_depth)=mpi_wtime()
+endif
 end subroutine prof_push
 
 subroutine prof_pop
 #ifdef USE_NVTX
 use nvtx
 #endif
+use mpi
+use prof_timer
+integer :: id
 #ifdef USE_NVTX
 call nvtxEndRange
 #endif
+if(prof_depth.gt.0)then
+  id=prof_id(prof_depth)
+  if(id.gt.0)then
+    prof_tsum(id)=prof_tsum(id)+(mpi_wtime()-prof_tstart(prof_depth))
+    prof_ncall(id)=prof_ncall(id)+1
+  endif
+  prof_depth=prof_depth-1
+endif
 end subroutine prof_pop
+
+subroutine prof_reset
+use prof_timer
+prof_tsum=0.0d0
+prof_ncall=0
+end subroutine prof_reset
+
+! rank 0: time per step and calls per step of each range, averaged over nsteps steps
+subroutine prof_report(nsteps)
+use prof_timer
+integer :: nsteps,l
+write(*,'(1x,a,i0,a)') '---------- time per step by range (rank 0, mean over ',nsteps,' steps) ----------'
+write(*,'(1x,a24,2x,a12,2x,a10)') 'range','s/step','calls/step'
+do l=1,prof_nlab
+  if(prof_ncall(l).gt.0) write(*,'(1x,a24,2x,f12.4,2x,f10.1)') prof_lab(l), &
+ &   prof_tsum(l)/dble(nsteps),dble(prof_ncall(l))/dble(nsteps)
+enddo
+write(*,'(1x,a)') '-------------------------------------------------------------------------'
+end subroutine prof_report

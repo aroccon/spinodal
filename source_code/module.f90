@@ -338,3 +338,14 @@ end module a2a_buffers
 ! end subroutine
 !
 ! end module nvtx
+
+
+
+! wall-clock timers for the ranges of prof_push/prof_pop (main.f90): time per label, summed over
+! the time steps nstart+2..nstart+6 and printed by rank 0 (no profiler needed)
+module prof_timer
+ integer, parameter :: prof_maxlab=48, prof_maxdepth=32
+ character(len=24) :: prof_lab(prof_maxlab)
+ double precision :: prof_tsum(prof_maxlab)=0.0d0, prof_tstart(prof_maxdepth)
+ integer :: prof_ncall(prof_maxlab)=0, prof_nlab=0, prof_depth=0, prof_id(prof_maxdepth)
+end module prof_timer

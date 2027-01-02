@@ -75,8 +75,8 @@ if [ "$PROFILE" == "1" ]; then
   PROFWIN=""
   if [ "$PROFDELAY" != "0" ]; then PROFWIN="$PROFWIN --delay=$PROFDELAY"; fi
   if [ "$PROFDUR" != "0" ]; then PROFWIN="$PROFWIN --duration=$PROFDUR"; fi
-  # unified-memory page faults: shows managed arrays migrating between host and GPU
-  PROFCMD="nsys profile -t cuda,nvtx,openacc,mpi --mpi-impl=openmpi --cuda-um-cpu-page-faults=true --cuda-um-gpu-page-faults=true --sample=none --cpuctxsw=none $PROFWIN -f true -o report_%q{OMPI_COMM_WORLD_RANK}"
+  # unified-memory CPU page faults (GPU page-fault tracing made a 5-step run take 46 min on Vega)
+  PROFCMD="nsys profile -t cuda,nvtx,openacc,mpi --mpi-impl=openmpi --cuda-um-cpu-page-faults=true --sample=none --cpuctxsw=none $PROFWIN -f true -o report_%q{OMPI_COMM_WORLD_RANK}"
 else
   PROFCMD=""
 fi
