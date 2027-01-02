@@ -1,6 +1,7 @@
 subroutine sterm_ch(sphi)
 
 use commondata
+use a2a_buffers, only: work_alloc
 use par_size
 use velocity
 use phase_field
@@ -11,12 +12,12 @@ double precision :: sphi(spx,nz,spy,2),epsnum,mask,epsnum6
 double precision :: gmin,gmax
 double precision :: modnabphi,normflux,funflux(nz)
 double precision :: mink,maxk
-double precision, allocatable, dimension(:,:,:,:) :: a1,a2,a3
-double precision, allocatable, dimension(:,:,:) :: a1f,a2f,a3f,convf
+double precision, allocatable, save, dimension(:,:,:,:) :: a1,a2,a3
+double precision, allocatable, save, dimension(:,:,:) :: a1f,a2f,a3f,convf
 !use only when phicor_flag !=0 
-double precision, allocatable, dimension(:,:,:) :: phinx,phiny,phinz,phinmod
-double precision, allocatable, dimension(:,:,:) :: a4f,a5f,a6f,nabcf
-double precision, allocatable, dimension(:,:,:,:) :: nabc,a4,a5,a6
+double precision, allocatable, save, dimension(:,:,:) :: phinx,phiny,phinz,phinmod
+double precision, allocatable, save, dimension(:,:,:) :: a4f,a5f,a6f,nabcf
+double precision, allocatable, save, dimension(:,:,:,:) :: nabc,a4,a5,a6
 
 
 
@@ -34,7 +35,7 @@ sphi=0.0d0
 ! Standard MODEL
 
 ! calculate -(1+s)/Pe*nabla^2 phi
-allocate(a1(spx,nz,spy,2))
+call work_alloc(a1,spx,nz,spy,2)
 
 call dz(phic,a1)
 call dz(a1,sphi)
@@ -52,12 +53,12 @@ sphi=-(1.0d0+s_coeff)/pe*sphi
 !$acc end kernels
 
 !Calculate convective term
-allocate(a1f(nx,fpz,fpy))
+call work_alloc(a1f,nx,fpz,fpy)
 
 ! u*(d phi /dx)
 call grad_phi_phys(1,a1,a1f)
 
-allocate(convf(nx,fpz,fpy))
+call work_alloc(convf,nx,fpz,fpy)
 
 !$acc parallel loop collapse(2)
 do j=1,fpy
@@ -96,7 +97,7 @@ call prof_push('P2S')
 call phys_to_spectral(convf,a1,1)
 call prof_pop
 
-deallocate(convf)
+! (persistent work array, kept) deallocate(convf)
 ! sum all the convective terms to sphi
 !$acc kernels
 sphi=sphi-a1
@@ -109,13 +110,13 @@ call prof_push('P2S')
 call phys_to_spectral(a1f,a1,1)
 call prof_pop
 
-allocate(a2(spx,nz,spy,2))
-allocate(a3(spx,nz,spy,2))
+call work_alloc(a2,spx,nz,spy,2)
+call work_alloc(a3,spx,nz,spy,2)
 
 call dz(a1,a2)
 call dz(a2,a3)
 
-deallocate(a2)
+! (persistent work array, kept) deallocate(a2)
 
 !$acc parallel loop collapse(3)
 do j=1,spy
@@ -127,7 +128,7 @@ do j=1,spy
   enddo
 enddo
 
-deallocate(a3,a1,a1f)
+! (persistent work array, kept) deallocate(a3,a1,a1f)
 
 #endif
 
@@ -138,7 +139,7 @@ deallocate(a3,a1,a1f)
 #if phicorflag == 1
 ! PROFILE-CORRECTED
 ! calculate -(1+s)/Pe*nabla^2 phi
-allocate(a1(spx,nz,spy,2))
+call work_alloc(a1,spx,nz,spy,2)
 
 call dz(phic,a1)
 call dz(a1,sphi)
@@ -156,12 +157,12 @@ sphi=-(1.0d0+s_coeff-lamphi)/pe*sphi
 !$acc end kernels
 
 !Calculate convective term
-allocate(a1f(nx,fpz,fpy))
+call work_alloc(a1f,nx,fpz,fpy)
 
 ! u*(d phi /dx)
 call grad_phi_phys(1,a1,a1f)
 
-allocate(convf(nx,fpz,fpy))
+call work_alloc(convf,nx,fpz,fpy)
 
 !$acc parallel loop collapse(3)
 do j=1,fpy
@@ -172,7 +173,7 @@ do j=1,fpy
   enddo
 enddo
 
-allocate(phinx(nx,fpz,fpy))
+call work_alloc(phinx,nx,fpz,fpy)
 !$acc kernels
 phinx=a1f
 !$acc end kernels
@@ -189,7 +190,7 @@ do j=1,fpy
   enddo
 enddo
 
-allocate(phiny(nx,fpz,fpy))
+call work_alloc(phiny,nx,fpz,fpy)
 
 !$acc kernels
 phiny=a1f
@@ -207,7 +208,7 @@ do j=1,fpy
   enddo
 enddo
 
-allocate(phinz(nx,fpz,fpy))
+call work_alloc(phinz,nx,fpz,fpy)
 !$acc kernels
 phinz=a1f
 !$acc end kernels
@@ -216,7 +217,7 @@ call prof_push('P2S')
 call phys_to_spectral(convf,a1,1)
 call prof_pop
 
-deallocate(convf)
+! (persistent work array, kept) deallocate(convf)
 ! sum all the convective terms to sphi
 !$acc kernels
 sphi=sphi-a1
@@ -239,9 +240,9 @@ do j=1,fpy
   enddo
 enddo
 
-allocate(a4f(nx,fpz,fpy))
-allocate(a5f(nx,fpz,fpy))
-allocate(a6f(nx,fpz,fpy))
+call work_alloc(a4f,nx,fpz,fpy)
+call work_alloc(a5f,nx,fpz,fpy)
+call work_alloc(a6f,nx,fpz,fpy)
 
 !$acc parallel loop collapse(3)
 do j=1,fpy
@@ -254,10 +255,10 @@ do j=1,fpy
   enddo
 enddo
 
-deallocate(phinx,phiny,phinz)
+! (persistent work array, kept) deallocate(phinx,phiny,phinz)
 
-allocate(a2(spx,nz,spy,2))
-allocate(a3(spx,nz,spy,2))
+call work_alloc(a2,spx,nz,spy,2)
+call work_alloc(a3,spx,nz,spy,2)
 
 call prof_push('P2S')
 call phys_to_spectral(a4f,a1,1)
@@ -269,11 +270,11 @@ call prof_push('P2S')
 call phys_to_spectral(a6f,a3,1)
 call prof_pop
 
-deallocate(a4f,a5f,a6f)
+! (persistent work array, kept) deallocate(a4f,a5f,a6f)
 
-allocate(a4(spx,nz,spy,2))
-allocate(a5(spx,nz,spy,2))
-allocate(a6(spx,nz,spy,2))
+call work_alloc(a4,spx,nz,spy,2)
+call work_alloc(a5,spx,nz,spy,2)
+call work_alloc(a6,spx,nz,spy,2)
 
 !X DERIVATIVE OF CORRECTION
 !$acc parallel loop collapse(2)
@@ -299,7 +300,7 @@ call dz(a3,a6)
 sphi=sphi-(lamphi/(dsqrt(2.0d0)*ch*pe))*(a4+a5+a6)
 !$acc end kernels
 
-deallocate(a4,a5,a6)
+! (persistent work array, kept) deallocate(a4,a5,a6)
 
 !Calculate nabla^2 \phi^3
 !$acc kernels
@@ -313,7 +314,7 @@ call prof_pop
 call dz(a1,a2)
 call dz(a2,a3)
 
-deallocate(a2)
+! (persistent work array, kept) deallocate(a2)
 
 !$acc parallel loop collapse(3)
 do j=1,spy
@@ -325,7 +326,7 @@ do j=1,spy
   enddo
 enddo
 
-deallocate(a3,a1,a1f)
+! (persistent work array, kept) deallocate(a3,a1,a1f)
 
 #endif
 
@@ -336,7 +337,7 @@ deallocate(a3,a1,a1f)
 #if phicorflag == 2
 ! Flux-Corrected
 
-allocate(a1(spx,nz,spy,2))
+call work_alloc(a1,spx,nz,spy,2)
 
 call dz(phic,a1)
 call dz(a1,sphi)
@@ -349,7 +350,7 @@ do j=1,spy
   enddo
 enddo
 
-allocate(nabc(spx,nz,spy,2))
+call work_alloc(nabc,spx,nz,spy,2)
 !$acc kernels
 nabc=ch*ch*sphi
 ! linear -phi term of mu kept explicit (as in profile-corrected), so that the
@@ -358,16 +359,16 @@ sphi=-(1.0d0+s_coeff-lamphi)/pe*sphi
 !$acc end kernels
 
 !Calculate convective term
-allocate(a1f(nx,fpz,fpy))
+call work_alloc(a1f,nx,fpz,fpy)
 
 ! u*(d phi /dx)
 call grad_phi_phys(1,a1,a1f)
-allocate(phinx(nx,fpz,fpy))
+call work_alloc(phinx,nx,fpz,fpy)
 !$acc kernels
 phinx=a1f
 !$acc end kernels
 
-allocate(convf(nx,fpz,fpy))
+call work_alloc(convf,nx,fpz,fpy)
 
 !$acc parallel loop collapse(3)
 do j=1,fpy
@@ -380,7 +381,7 @@ enddo
 
 ! v*(d phi /dy)
 call grad_phi_phys(2,a1,a1f)
-allocate(phiny(nx,fpz,fpy))
+call work_alloc(phiny,nx,fpz,fpy)
 !$acc kernels
 phiny=a1f
 !$acc end kernels
@@ -396,7 +397,7 @@ enddo
 
 ! w*(d phi /dz)
 call grad_phi_phys(3,a1,a1f)
-allocate(phinz(nx,fpz,fpy))
+call work_alloc(phinz,nx,fpz,fpy)
 !$acc kernels
 phinz=a1f
 !$acc end kernels
@@ -413,7 +414,7 @@ enddo
 call prof_push('P2S')
 call phys_to_spectral(convf,a1,1)
 call prof_pop
-deallocate(convf)
+! (persistent work array, kept) deallocate(convf)
 ! sum all the convective terms to sphi
 !$acc kernels
 sphi=sphi-a1
@@ -428,13 +429,13 @@ call prof_push('P2S')
 call phys_to_spectral(a1f,a1,1)
 call prof_pop
 
-allocate(a2(spx,nz,spy,2))
-allocate(a3(spx,nz,spy,2))
+call work_alloc(a2,spx,nz,spy,2)
+call work_alloc(a3,spx,nz,spy,2)
 
 call dz(a1,a2)
 call dz(a2,a3)
 
-deallocate(a2)
+! (persistent work array, kept) deallocate(a2)
 
 !$acc parallel loop collapse(3)
 do j=1,spy
@@ -446,15 +447,15 @@ do j=1,spy
   enddo
 enddo
 
-deallocate(a3)
+! (persistent work array, kept) deallocate(a3)
 
 !COMPUTING THE DIVERGENCE TERM..
 !$acc kernels
 nabc=-a1+nabc+phic
 !$acc end kernels
 
-allocate(a2(spx,nz,spy,2))
-allocate(a3(spx,nz,spy,2))
+call work_alloc(a2,spx,nz,spy,2)
+call work_alloc(a3,spx,nz,spy,2)
 
 !$acc parallel loop collapse(2)
 do j=1,spy
@@ -474,11 +475,11 @@ enddo
 
 call dz(nabc,a3)
 
-deallocate(nabc)
+! (persistent work array, kept) deallocate(nabc)
 
-allocate(a4f(nx,fpz,fpy))
-allocate(a5f(nx,fpz,fpy))
-allocate(a6f(nx,fpz,fpy))
+call work_alloc(a4f,nx,fpz,fpy)
+call work_alloc(a5f,nx,fpz,fpy)
+call work_alloc(a6f,nx,fpz,fpy)
 
 call prof_push('S2P')
 call spectral_to_phys(a1,a4f,1)
@@ -555,7 +556,7 @@ do j=1,fpy
   enddo
 enddo
 
-deallocate(a1f,phinx,phiny,phinz)
+! (persistent work array, kept) deallocate(a1f,phinx,phiny,phinz)
 
 call prof_push('P2S')
 call phys_to_spectral(a4f,a1,1)
@@ -568,9 +569,9 @@ call phys_to_spectral(a6f,a3,1)
 call prof_pop
 
 ! COMPUITING THE DIVERGENCE OF THE CORRECTION
-allocate(a4(spx,nz,spy,2))
-allocate(a5(spx,nz,spy,2))
-allocate(a6(spx,nz,spy,2))
+call work_alloc(a4,spx,nz,spy,2)
+call work_alloc(a5,spx,nz,spy,2)
+call work_alloc(a6,spx,nz,spy,2)
 
 !X DERIVATIVE OF CORRECTION
 !$acc parallel loop collapse(2)
@@ -591,13 +592,13 @@ enddo
 !Z DERIVATIVE OF CORRECTION
 call dz(a3,a6)
 
-deallocate(a1,a2,a3)
+! (persistent work array, kept) deallocate(a1,a2,a3)
 
 !$acc kernels
 sphi=sphi+(a4+a5+a6)/pe
 !$acc end kernels
 
-deallocate(a4,a5,a6)
+! (persistent work array, kept) deallocate(a4,a5,a6)
 
 #endif
 
@@ -608,7 +609,7 @@ deallocate(a4,a5,a6)
 #if phicorflag == 3
 ! PROFILE-CORRECTED DISABLED AT THE WALLS MF!!
 ! calculate -(1+s)/Pe*nabla^2 phi
-allocate(a1(spx,nz,spy,2))
+call work_alloc(a1,spx,nz,spy,2)
 
 call dz(phic,a1)
 call dz(a1,sphi)
@@ -621,18 +622,18 @@ do j=1,spy
   enddo
 enddo
 
-allocate(nabc(spx,nz,spy,2))
+call work_alloc(nabc,spx,nz,spy,2)
 !$acc kernels
 nabc=sphi
 sphi=-(1.0d0+s_coeff)/pe*sphi
 !$acc end kernels
 
 !Calculate convective term
-allocate(a1f(nx,fpz,fpy))
+call work_alloc(a1f,nx,fpz,fpy)
 ! u*(d phi /dx)
 call grad_phi_phys(1,a1,a1f)
 
-allocate(convf(nx,fpz,fpy))
+call work_alloc(convf,nx,fpz,fpy)
 
 !$acc parallel loop collapse(3)
 do j=1,fpy
@@ -643,7 +644,7 @@ do j=1,fpy
   enddo
 enddo
 
-allocate(phinx(nx,fpz,fpy))
+call work_alloc(phinx,nx,fpz,fpy)
 !$acc kernels
 phinx=a1f
 !$acc end kernels
@@ -660,7 +661,7 @@ do j=1,fpy
   enddo
 enddo
 
-allocate(phiny(nx,fpz,fpy))
+call work_alloc(phiny,nx,fpz,fpy)
 !$acc kernels
 phiny=a1f
 !$acc end kernels
@@ -677,7 +678,7 @@ do j=1,fpy
   enddo
 enddo
 
-allocate(phinz(nx,fpz,fpy))
+call work_alloc(phinz,nx,fpz,fpy)
 !$acc kernels
 phinz=a1f
 !$acc end kernels
@@ -686,7 +687,7 @@ call prof_push('P2S')
 call phys_to_spectral(convf,a1,1)
 call prof_pop
 
-deallocate(convf)
+! (persistent work array, kept) deallocate(convf)
 ! sum all the convective terms to sphi
 !$acc kernels
 sphi=sphi-a1
@@ -709,9 +710,9 @@ do j=1,fpy
   enddo
 enddo
 
-allocate(a4f(nx,fpz,fpy))
-allocate(a5f(nx,fpz,fpy))
-allocate(a6f(nx,fpz,fpy))
+call work_alloc(a4f,nx,fpz,fpy)
+call work_alloc(a5f,nx,fpz,fpy)
+call work_alloc(a6f,nx,fpz,fpy)
 
 !$acc parallel loop collapse(3)
 do j=1,fpy
@@ -724,10 +725,10 @@ do j=1,fpy
   enddo
 enddo
 
-deallocate(phinx,phiny,phinz)
+! (persistent work array, kept) deallocate(phinx,phiny,phinz)
 
-allocate(a2(spx,nz,spy,2))
-allocate(a3(spx,nz,spy,2))
+call work_alloc(a2,spx,nz,spy,2)
+call work_alloc(a3,spx,nz,spy,2)
 
 call prof_push('P2S')
 call phys_to_spectral(a4f,a1,1)
@@ -739,11 +740,11 @@ call prof_push('P2S')
 call phys_to_spectral(a6f,a3,1)
 call prof_pop
 
-deallocate(a4f,a5f,a6f)
+! (persistent work array, kept) deallocate(a4f,a5f,a6f)
 
-allocate(a4(spx,nz,spy,2))
-allocate(a5(spx,nz,spy,2))
-allocate(a6(spx,nz,spy,2))
+call work_alloc(a4,spx,nz,spy,2)
+call work_alloc(a5,spx,nz,spy,2)
+call work_alloc(a6,spx,nz,spy,2)
 
 !X DERIVATIVE OF CORRECTION
 !$acc parallel loop collapse(2)
@@ -778,8 +779,8 @@ enddo
 !$acc kernels
 nabc=(lamphi/pe)*nabc-(lamphi/(dsqrt(2d0)*ch*pe))*(a4+a5+a6)
 !$acc end kernels
-deallocate(a4,a5,a6)
-allocate(nabcf(nx,fpz,fpy))
+! (persistent work array, kept) deallocate(a4,a5,a6)
+call work_alloc(nabcf,nx,fpz,fpy)
 call prof_push('S2P')
 call spectral_to_phys(nabc,nabcf,1)
 call prof_pop
@@ -795,13 +796,13 @@ enddo
 call prof_push('P2S')
 call phys_to_spectral(nabcf,nabc,1)
 call prof_pop
-deallocate(nabcf)
+! (persistent work array, kept) deallocate(nabcf)
 
 !$acc kernels
 sphi=sphi+nabc
 !$acc end kernels
 
-deallocate(nabc)
+! (persistent work array, kept) deallocate(nabc)
 
 !Calculate nabla^2 \phi^3
 !$acc kernels
@@ -815,7 +816,7 @@ call prof_pop
 call dz(a1,a2)
 call dz(a2,a3)
 
-deallocate(a2)
+! (persistent work array, kept) deallocate(a2)
 
 !$acc parallel loop collapse(2)
 do j=1,spy
@@ -827,7 +828,7 @@ do j=1,spy
   enddo
 enddo
 
-deallocate(a3,a1,a1f)
+! (persistent work array, kept) deallocate(a3,a1,a1f)
 
 #endif
 
@@ -838,7 +839,7 @@ deallocate(a3,a1,a1f)
 #if phicorflag == 4
 ! PROFILE CORRECTION kill the gradients
 ! calculate -(1+s)/Pe*nabla^2 phi
-allocate(a1(spx,nz,spy,2))
+call work_alloc(a1,spx,nz,spy,2)
 
 call dz(phic,a1)
 call dz(a1,sphi)
@@ -857,12 +858,12 @@ sphi=-(1.0d0+s_coeff)/pe*sphi
 !$acc end kernels
 
 !Calculate convective term
-allocate(a1f(nx,fpz,fpy))
+call work_alloc(a1f,nx,fpz,fpy)
 
 ! u*(d phi /dx)
 call grad_phi_phys(1,a1,a1f)
 
-allocate(convf(nx,fpz,fpy))
+call work_alloc(convf,nx,fpz,fpy)
 
 !$acc parallel loop collapse(3)
 do j=1,fpy
@@ -873,7 +874,7 @@ do j=1,fpy
   enddo
 enddo
 
-allocate(phinx(nx,fpz,fpy))
+call work_alloc(phinx,nx,fpz,fpy)
 !$acc kernels
 phinx=a1f
 !$acc end kernels
@@ -890,7 +891,7 @@ do j=1,fpy
   enddo
 enddo
 
-allocate(phiny(nx,fpz,fpy))
+call work_alloc(phiny,nx,fpz,fpy)
 !$acc kernels
 phiny=a1f
 !$acc end kernels
@@ -907,7 +908,7 @@ do j=1,fpy
   enddo
 enddo
 
-allocate(phinz(nx,fpz,fpy))
+call work_alloc(phinz,nx,fpz,fpy)
 !$acc kernels
 phinz=a1f
 !$acc end kernels
@@ -916,7 +917,7 @@ call prof_push('P2S')
 call phys_to_spectral(convf,a1,1)
 call prof_pop
 
-deallocate(convf)
+! (persistent work array, kept) deallocate(convf)
 ! sum all the convective terms to sphi
 !$acc kernels
 sphi=sphi-a1
@@ -931,14 +932,14 @@ call prof_push('P2S')
 call phys_to_spectral(a1f,a1,1)
 call prof_pop
 
-allocate(a2(spx,nz,spy,2))
-allocate(a3(spx,nz,spy,2))
+call work_alloc(a2,spx,nz,spy,2)
+call work_alloc(a3,spx,nz,spy,2)
 
 
 call dz(a1,a2)
 call dz(a2,a3)
 
-deallocate(a2)
+! (persistent work array, kept) deallocate(a2)
 
 !$acc parallel loop collapse(3)
 do j=1,spy
@@ -950,7 +951,7 @@ do j=1,spy
   enddo
 enddo
 
-deallocate(a3)
+! (persistent work array, kept) deallocate(a3)
 
 
 ! calculate profile-corrected flux
@@ -972,9 +973,9 @@ do k=1,fpz
   funflux(k)=0.5d0*(1.0d0-tanh((abs(z(fstart(2)+k))-0.975d0)/0.01d0))
 enddo
 
-allocate(a4f(nx,fpz,fpy))
-allocate(a5f(nx,fpz,fpy))
-allocate(a6f(nx,fpz,fpy))
+call work_alloc(a4f,nx,fpz,fpy)
+call work_alloc(a5f,nx,fpz,fpy)
+call work_alloc(a6f,nx,fpz,fpy)
 
 !$acc parallel loop collapse(3) private(mask,modnabphi)
 do j=1,fpy
@@ -993,10 +994,10 @@ do j=1,fpy
   enddo
 enddo
 
-deallocate(phinx,phiny,phinz,a1f)
+! (persistent work array, kept) deallocate(phinx,phiny,phinz,a1f)
 
-allocate(a2(spx,nz,spy,2))
-allocate(a3(spx,nz,spy,2))
+call work_alloc(a2,spx,nz,spy,2)
+call work_alloc(a3,spx,nz,spy,2)
 
 call prof_push('P2S')
 call phys_to_spectral(a4f,a1,1)
@@ -1008,9 +1009,9 @@ call prof_push('P2S')
 call phys_to_spectral(a6f,a3,1)
 call prof_pop
 
-deallocate(a4f,a5f,a6f)
+! (persistent work array, kept) deallocate(a4f,a5f,a6f)
 
-allocate(a4(spx,nz,spy,2))
+call work_alloc(a4,spx,nz,spy,2)
 
 !X DERIVATIVE OF CORRECTION
 !$acc parallel loop collapse(2)
@@ -1036,7 +1037,7 @@ call dz(a3,a2)
 sphi=sphi+(lamphi/pe)*(a4+a1+a2)
 !$acc end kernels
 
-deallocate(a1,a2,a3,a4)
+! (persistent work array, kept) deallocate(a1,a2,a3,a4)
 
 #endif
 
@@ -1048,7 +1049,7 @@ deallocate(a1,a2,a3,a4)
 #if phicorflag == 5
 ! Flux-Corrected kill the gradients
 
-allocate(a1(spx,nz,spy,2))
+call work_alloc(a1,spx,nz,spy,2)
 
 call dz(phic,a1)
 call dz(a1,sphi)
@@ -1061,23 +1062,23 @@ do j=1,spy
   enddo
 enddo
 
-allocate(nabc(spx,nz,spy,2))
+call work_alloc(nabc,spx,nz,spy,2)
 !$acc kernels
 nabc=ch**2.0d0*sphi
 sphi=-(1.0d0+s_coeff-lamphi)/pe*sphi
 !$acc end kernels
 
 !Calculate convective term
-allocate(a1f(nx,fpz,fpy))
+call work_alloc(a1f,nx,fpz,fpy)
 
 ! u*(d phi /dx)
 call grad_phi_phys(1,a1,a1f)
-allocate(phinx(nx,fpz,fpy))
+call work_alloc(phinx,nx,fpz,fpy)
 !$acc kernels
 phinx=a1f
 !$acc end kernels
 
-allocate(convf(nx,fpz,fpy))
+call work_alloc(convf,nx,fpz,fpy)
 
 !$acc parallel loop collapse(3)
 do j=1,fpy
@@ -1090,7 +1091,7 @@ enddo
 
 ! v*(d phi /dy)
 call grad_phi_phys(2,a1,a1f)
-allocate(phiny(nx,fpz,fpy))
+call work_alloc(phiny,nx,fpz,fpy)
 !$acc kernels
 phiny=a1f
 !$acc end kernels
@@ -1106,7 +1107,7 @@ enddo
 
 ! w*(d phi /dz)
 call grad_phi_phys(3,a1,a1f)
-allocate(phinz(nx,fpz,fpy))
+call work_alloc(phinz,nx,fpz,fpy)
 !$acc kernels
 phinz=a1f
 !$acc end kernels
@@ -1123,7 +1124,7 @@ enddo
 call prof_push('P2S')
 call phys_to_spectral(convf,a1,1)
 call prof_pop
-deallocate(convf)
+! (persistent work array, kept) deallocate(convf)
 ! sum all the convective terms to sphi
 !$acc kernels
 sphi=sphi-a1
@@ -1138,13 +1139,13 @@ call prof_push('P2S')
 call phys_to_spectral(a1f,a1,1)
 call prof_pop
 
-allocate(a2(spx,nz,spy,2))
-allocate(a3(spx,nz,spy,2))
+call work_alloc(a2,spx,nz,spy,2)
+call work_alloc(a3,spx,nz,spy,2)
 
 call dz(a1,a2)
 call dz(a2,a3)
 
-deallocate(a2)
+! (persistent work array, kept) deallocate(a2)
 
 !$acc parallel loop collapse(3)
 do j=1,spy
@@ -1156,15 +1157,15 @@ do j=1,spy
   enddo
 enddo
 
-deallocate(a3)
+! (persistent work array, kept) deallocate(a3)
 
 !COMPUTING THE DIVERGENCE TERM..
 !$acc kernels
 nabc=-a1+phic+nabc
 !$acc end kernels
 
-allocate(a2(spx,nz,spy,2))
-allocate(a3(spx,nz,spy,2))
+call work_alloc(a2,spx,nz,spy,2)
+call work_alloc(a3,spx,nz,spy,2)
 
 !$acc parallel loop collapse(2)
 do j=1,spy
@@ -1184,11 +1185,11 @@ enddo
 
 call dz(nabc,a3)
 
-deallocate(nabc)
+! (persistent work array, kept) deallocate(nabc)
 
-allocate(a4f(nx,fpz,fpy))
-allocate(a5f(nx,fpz,fpy))
-allocate(a6f(nx,fpz,fpy))
+call work_alloc(a4f,nx,fpz,fpy)
+call work_alloc(a5f,nx,fpz,fpy)
+call work_alloc(a6f,nx,fpz,fpy)
 
 call prof_push('S2P')
 call spectral_to_phys(a1,a4f,1)
@@ -1225,7 +1226,7 @@ do j=1,fpy
   enddo
 enddo
 
-deallocate(a1f,phinx,phiny,phinz)
+! (persistent work array, kept) deallocate(a1f,phinx,phiny,phinz)
 
 call prof_push('P2S')
 call phys_to_spectral(a4f,a1,1)
@@ -1238,7 +1239,7 @@ call phys_to_spectral(a6f,a3,1)
 call prof_pop
 
 ! COMPUITING THE DIVERGENCE OF THE CORRECTION
-allocate(a4(spx,nz,spy,2))
+call work_alloc(a4,spx,nz,spy,2)
 
 !X DERIVATIVE OF CORRECTION
 !$acc parallel loop collapse(2)
@@ -1264,7 +1265,7 @@ call dz(a3,a2)
 sphi=sphi+(a4+a1+a2)/pe
 !$acc end kernels
 
-deallocate(a1,a2,a3,a4)
+! (persistent work array, kept) deallocate(a1,a2,a3,a4)
 
 #endif
 
@@ -1276,7 +1277,7 @@ deallocate(a1,a2,a3,a4)
 ! Kwakkel model (A redefined energy functional to prevent mass loss in phase-field methods)
 
 ! calculate -(1+s)/Pe*nabla^2 phi
-allocate(a1(spx,nz,spy,2))
+call work_alloc(a1,spx,nz,spy,2)
 
 call dz(phic,a1)
 call dz(a1,sphi)
@@ -1294,16 +1295,16 @@ sphi=-(1.0d0+s_coeff)/pe*sphi
 !$acc end kernels
 
 !Calculate convective term
-allocate(a1f(nx,fpz,fpy))
+call work_alloc(a1f,nx,fpz,fpy)
 
 ! u*(d phi /dx)
 call grad_phi_phys(1,a1,a1f)
-allocate(phinx(nx,fpz,fpy))
+call work_alloc(phinx,nx,fpz,fpy)
 !$acc kernels
 phinx=a1f
 !$acc end kernels
 
-allocate(convf(nx,fpz,fpy))
+call work_alloc(convf,nx,fpz,fpy)
 
 !$acc parallel loop collapse(2)
 do j=1,fpy
@@ -1316,7 +1317,7 @@ enddo
 
 ! v*(d phi /dy)
 call grad_phi_phys(2,a1,a1f)
-allocate(phiny(nx,fpz,fpy))
+call work_alloc(phiny,nx,fpz,fpy)
 !$acc kernels
 phiny=a1f
 !$acc end kernels
@@ -1332,7 +1333,7 @@ enddo
 
 ! w*(d phi /dz)
 call grad_phi_phys(3,a1,a1f)
-allocate(phinz(nx,fpz,fpy))
+call work_alloc(phinz,nx,fpz,fpy)
 !$acc kernels
 phinz=a1f
 !$acc end kernels
@@ -1351,7 +1352,7 @@ call prof_push('P2S')
 call phys_to_spectral(convf,a1,1)
 call prof_pop
 
-deallocate(convf)
+! (persistent work array, kept) deallocate(convf)
 ! sum all the convective terms to sphi
 !$acc kernels
 sphi=sphi-a1
@@ -1360,13 +1361,13 @@ sphi=sphi-a1
 
 !Calculate nabla^2 ( \phi^3 - Ch^2 div*(nablaphi/modnabphi * modnabphi)
 
-allocate(phinmod(nx,fpz,fpy))
-allocate(a2(spx,nz,spy,2))
-allocate(a3(spx,nz,spy,2))
-allocate(a4(spx,nz,spy,2))
-allocate(a4f(nx,fpz,fpy))
-allocate(a5f(nx,fpz,fpy))
-allocate(a6f(nx,fpz,fpy))
+call work_alloc(phinmod,nx,fpz,fpy)
+call work_alloc(a2,spx,nz,spy,2)
+call work_alloc(a3,spx,nz,spy,2)
+call work_alloc(a4,spx,nz,spy,2)
+call work_alloc(a4f,nx,fpz,fpy)
+call work_alloc(a5f,nx,fpz,fpy)
+call work_alloc(a6f,nx,fpz,fpy)
 
 ! avoid NaN on 1/phinmod
 epsnum=0.1d0 
@@ -1393,7 +1394,7 @@ do j=1,fpy
   enddo
 enddo
 
-deallocate(phinx,phiny,phinz)
+! (persistent work array, kept) deallocate(phinx,phiny,phinz)
 
 call prof_push('P2S')
 call phys_to_spectral(a4f,a1,1)
@@ -1406,7 +1407,7 @@ call phys_to_spectral(a6f,a3,1)
 call prof_pop
 
 ! computing the divergence of the normal 
-deallocate(a4f,a5f,a6f)
+! (persistent work array, kept) deallocate(a4f,a5f,a6f)
 
 !x derivative 
 !$acc parallel loop collapse(2)
@@ -1494,7 +1495,7 @@ call prof_pop
 call dz(a1,a2)
 call dz(a2,a3)
 
-deallocate(a1f,a2,a4,phinmod)
+! (persistent work array, kept) deallocate(a1f,a2,a4,phinmod)
 
 !$acc parallel loop collapse(3)
 do j=1,spy
@@ -1506,7 +1507,7 @@ do j=1,spy
   enddo
 enddo
 
-deallocate(a1,a3)
+! (persistent work array, kept) deallocate(a1,a3)
 
 #endif
 
@@ -1515,18 +1516,18 @@ deallocate(a1,a3)
 ! Allen-Cahn, 2nd order phase-field method, conservatvie version of Mirjalili
 ! Used in combination with calculate_phi_ac(hphi), see calculate_var.f90
 
-allocate(a1(spx,nz,spy,2))
-allocate(a1f(nx,fpz,fpy))
+call work_alloc(a1,spx,nz,spy,2)
+call work_alloc(a1f,nx,fpz,fpy)
 
 ! u*(d phi /dx)
 call grad_phi_phys(1,a1,a1f)
 
-allocate(phinx(nx,fpz,fpy))
+call work_alloc(phinx,nx,fpz,fpy)
 !$acc kernels
 phinx=a1f
 !$acc end kernels
 
-allocate(convf(nx,fpz,fpy))
+call work_alloc(convf,nx,fpz,fpy)
 
 !$acc parallel loop collapse(2)
 do j=1,fpy
@@ -1540,7 +1541,7 @@ enddo
 ! v*(d phi /dy)
 call grad_phi_phys(2,a1,a1f)
 
-allocate(phiny(nx,fpz,fpy))
+call work_alloc(phiny,nx,fpz,fpy)
 !$acc kernels
 phiny=a1f
 !$acc end kernels
@@ -1557,7 +1558,7 @@ enddo
 ! w*(d phi /dz)
 call grad_phi_phys(3,a1,a1f)
 
-allocate(phinz(nx,fpz,fpy))
+call work_alloc(phinz,nx,fpz,fpy)
 !$acc kernels
 phinz=a1f
 !$acc end kernels
@@ -1575,7 +1576,7 @@ call prof_push('P2S')
 call phys_to_spectral(convf,a1,1)
 call prof_pop
 
-deallocate(convf)
+! (persistent work array, kept) deallocate(convf)
 
 ! sum all the convective terms to sphi
 sphi= -a1
@@ -1597,9 +1598,9 @@ do j=1,fpy
   enddo
 enddo
 
-allocate(a4f(nx,fpz,fpy))
-allocate(a5f(nx,fpz,fpy))
-allocate(a6f(nx,fpz,fpy))
+call work_alloc(a4f,nx,fpz,fpy)
+call work_alloc(a5f,nx,fpz,fpy)
+call work_alloc(a6f,nx,fpz,fpy)
 
 !$acc parallel loop collapse(3)
 do j=1,fpy
@@ -1612,10 +1613,10 @@ do j=1,fpy
   enddo
 enddo
 
-deallocate(phinx,phiny,phinz)
+! (persistent work array, kept) deallocate(phinx,phiny,phinz)
 
-allocate(a2(spx,nz,spy,2))
-allocate(a3(spx,nz,spy,2))
+call work_alloc(a2,spx,nz,spy,2)
+call work_alloc(a3,spx,nz,spy,2)
 
 call prof_push('P2S')
 call phys_to_spectral(a4f,a1,1)
@@ -1627,11 +1628,11 @@ call prof_push('P2S')
 call phys_to_spectral(a6f,a3,1)
 call prof_pop
 
-deallocate(a4f,a5f,a6f)
+! (persistent work array, kept) deallocate(a4f,a5f,a6f)
 
-allocate(a4(spx,nz,spy,2))
-allocate(a5(spx,nz,spy,2))
-allocate(a6(spx,nz,spy,2))
+call work_alloc(a4,spx,nz,spy,2)
+call work_alloc(a5,spx,nz,spy,2)
+call work_alloc(a6,spx,nz,spy,2)
 
 !x derivative of correction
 !$acc parallel loop collapse(2)
@@ -1652,14 +1653,14 @@ enddo
 !z derivative of correction
 call dz(a3,a6)
 
-deallocate(a1,a1f,a3)
+! (persistent work array, kept) deallocate(a1,a1f,a3)
 
 !sum everything to sphi 
 !$acc kernels
 sphi=sphi - 1.0d0/pe*(a4+a5+a6)
 !$acc end kernels
 
-deallocate(a4,a5,a6)
+! (persistent work array, kept) deallocate(a4,a5,a6)
 
 #endif
 
@@ -1671,14 +1672,14 @@ deallocate(a4,a5,a6)
 ! Used in combination with calculate_phi_ac(hphi), see calculate_var.f90
 ! Article: Accurate conservative phase-field method for simulation of two-phase flows
 
-allocate(a1(spx,nz,spy,2))
-allocate(a1f(nx,fpz,fpy))
+call work_alloc(a1,spx,nz,spy,2)
+call work_alloc(a1f,nx,fpz,fpy)
 
 ! u*(d phi /dx)
 call grad_phi_phys(1,a1,a1f)
 
 
-allocate(convf(nx,fpz,fpy))
+call work_alloc(convf,nx,fpz,fpy)
 
 !$acc parallel loop collapse(2)
 do j=1,fpy
@@ -1719,7 +1720,7 @@ call prof_push('P2S')
 call phys_to_spectral(convf,a1,1)
 call prof_pop
 
-deallocate(convf)
+! (persistent work array, kept) deallocate(convf)
 
 ! sum all the convective terms to sphi
 sphi= -a1
@@ -1743,9 +1744,9 @@ call phys_to_spectral(a1f,a1,1)
 call prof_pop
 
 ! to save the gradient of a1f (psi in the paper of Jain)
-allocate(a2(spx,nz,spy,2))
-allocate(a3(spx,nz,spy,2))
-allocate(a4(spx,nz,spy,2))
+call work_alloc(a2,spx,nz,spy,2)
+call work_alloc(a3,spx,nz,spy,2)
+call work_alloc(a4,spx,nz,spy,2)
 
 ! X-derivative in spectral of the auxiliary function
 !$acc parallel loop collapse(2)
@@ -1769,9 +1770,9 @@ enddo
 call dz(a1,a4)
 
 !X,Y,Z-derivative in physical of the auxiliar function
-allocate(a2f(nx,fpz,fpy))
-allocate(a3f(nx,fpz,fpy))
-allocate(a4f(nx,fpz,fpy))
+call work_alloc(a2f,nx,fpz,fpy)
+call work_alloc(a3f,nx,fpz,fpy)
+call work_alloc(a4f,nx,fpz,fpy)
 
 !X,Y,Z-derivative in spectral of the auxiliar function
 call prof_push('S2P')
@@ -1821,9 +1822,9 @@ call prof_push('P2S')
 call phys_to_spectral(a4f,a4,1)
 call prof_pop
 
-deallocate(a2f,a3f,a4f)
-allocate(a5(spx,nz,spy,2))
-allocate(a6(spx,nz,spy,2))
+! (persistent work array, kept) deallocate(a2f,a3f,a4f)
+call work_alloc(a5,spx,nz,spy,2)
+call work_alloc(a6,spx,nz,spy,2)
 
 !x derivative of correction
 !$acc parallel loop collapse(2)
@@ -1844,14 +1845,14 @@ enddo
 !z derivative of correction
 call dz(a4,a6)
 
-deallocate(a2,a4,a1f,a3)
+! (persistent work array, kept) deallocate(a2,a4,a1f,a3)
 
 !sum everything to sphi 
 !$acc kernels
 sphi=sphi + 1.0d0/pe*(a1+a5+a6)
 !$acc end kernels
 
-deallocate(a1,a5,a6)
+! (persistent work array, kept) deallocate(a1,a5,a6)
 
 
 

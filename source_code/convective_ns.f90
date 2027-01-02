@@ -1,15 +1,16 @@
 subroutine convective_ns(s1,s2,s3)
 
 use commondata
+use a2a_buffers, only: work_alloc
 use velocity
 use par_size
 use wavenumber
 use phase_field
 
 double precision :: s1(spx,nz,spy,2), s2(spx,nz,spy,2), s3(spx,nz,spy,2)
-double precision, allocatable, dimension(:,:,:) :: uu,uv,uw,vv,vw,ww
-double precision, allocatable, dimension(:,:,:,:) :: uuc,uvc,uwc,vvc,vwc,wwc
-double precision, allocatable, dimension(:,:,:,:) :: uucx,uvcy,uwcz, uvcx,vvcy,vwcz, uwcx,vwcy,wwcz
+double precision, allocatable, save, dimension(:,:,:) :: uu,uv,uw,vv,vw,ww
+double precision, allocatable, save, dimension(:,:,:,:) :: uuc,uvc,uwc,vvc,vwc,wwc
+double precision, allocatable, save, dimension(:,:,:,:) :: uucx,uvcy,uwcz, uvcx,vvcy,vwcz, uwcx,vwcy,wwcz
 double precision :: phif
 
 
@@ -23,19 +24,19 @@ call prof_push('courant_check')
 call courant_check(u,v,w)
 call prof_pop
 
-allocate(uu(nx,fpz,fpy))
-allocate(uv(nx,fpz,fpy))
-allocate(uw(nx,fpz,fpy))
-allocate(vv(nx,fpz,fpy))
-allocate(vw(nx,fpz,fpy))
-allocate(ww(nx,fpz,fpy))
+call work_alloc(uu,nx,fpz,fpy)
+call work_alloc(uv,nx,fpz,fpy)
+call work_alloc(uw,nx,fpz,fpy)
+call work_alloc(vv,nx,fpz,fpy)
+call work_alloc(vw,nx,fpz,fpy)
+call work_alloc(ww,nx,fpz,fpy)
 
-allocate(uuc(spx,nz,spy,2))
-allocate(uvc(spx,nz,spy,2))
-allocate(uwc(spx,nz,spy,2))
-allocate(vvc(spx,nz,spy,2))
-allocate(vwc(spx,nz,spy,2))
-allocate(wwc(spx,nz,spy,2))
+call work_alloc(uuc,spx,nz,spy,2)
+call work_alloc(uvc,spx,nz,spy,2)
+call work_alloc(uwc,spx,nz,spy,2)
+call work_alloc(vvc,spx,nz,spy,2)
+call work_alloc(vwc,spx,nz,spy,2)
+call work_alloc(wwc,spx,nz,spy,2)
 
 
 ! form products uu,uv,uw, ...
@@ -74,24 +75,24 @@ call prof_push('P2S')
 call phys_to_spectral(ww,wwc,1)
 call prof_pop
 
-deallocate(uu)
-deallocate(uv)
-deallocate(uw)
-deallocate(vv)
-deallocate(vw)
-deallocate(ww)
+! (persistent work array, kept) deallocate(uu)
+! (persistent work array, kept) deallocate(uv)
+! (persistent work array, kept) deallocate(uw)
+! (persistent work array, kept) deallocate(vv)
+! (persistent work array, kept) deallocate(vw)
+! (persistent work array, kept) deallocate(ww)
 
 
 ! take derivatives
-allocate(uucx(spx,nz,spy,2))
-allocate(uvcy(spx,nz,spy,2))
-allocate(uwcz(spx,nz,spy,2))
-allocate(uvcx(spx,nz,spy,2))
-allocate(vvcy(spx,nz,spy,2))
-allocate(vwcz(spx,nz,spy,2))
-allocate(uwcx(spx,nz,spy,2))
-allocate(vwcy(spx,nz,spy,2))
-allocate(wwcz(spx,nz,spy,2))
+call work_alloc(uucx,spx,nz,spy,2)
+call work_alloc(uvcy,spx,nz,spy,2)
+call work_alloc(uwcz,spx,nz,spy,2)
+call work_alloc(uvcx,spx,nz,spy,2)
+call work_alloc(vvcy,spx,nz,spy,2)
+call work_alloc(vwcz,spx,nz,spy,2)
+call work_alloc(uwcx,spx,nz,spy,2)
+call work_alloc(vwcy,spx,nz,spy,2)
+call work_alloc(wwcz,spx,nz,spy,2)
 
 ! x derivatives
 indx=cstart(1)
@@ -126,12 +127,12 @@ call dz(wwc,wwcz)
 
 
 
-deallocate(uuc)
-deallocate(uvc)
-deallocate(uwc)
-deallocate(vvc)
-deallocate(vwc)
-deallocate(wwc)
+! (persistent work array, kept) deallocate(uuc)
+! (persistent work array, kept) deallocate(uvc)
+! (persistent work array, kept) deallocate(uwc)
+! (persistent work array, kept) deallocate(vvc)
+! (persistent work array, kept) deallocate(vwc)
+! (persistent work array, kept) deallocate(wwc)
 
 
 ! form non linear terms
@@ -141,15 +142,15 @@ s2=-(uvcx+vvcy+vwcz)
 s3=-(uwcx+vwcy+wwcz)
 !$acc end kernels
 
-deallocate(uucx)
-deallocate(uvcy)
-deallocate(uwcz)
-deallocate(uvcx)
-deallocate(vvcy)
-deallocate(vwcz)
-deallocate(uwcx)
-deallocate(vwcy)
-deallocate(wwcz)
+! (persistent work array, kept) deallocate(uucx)
+! (persistent work array, kept) deallocate(uvcy)
+! (persistent work array, kept) deallocate(uwcz)
+! (persistent work array, kept) deallocate(uvcx)
+! (persistent work array, kept) deallocate(vvcy)
+! (persistent work array, kept) deallocate(vwcz)
+! (persistent work array, kept) deallocate(uwcx)
+! (persistent work array, kept) deallocate(vwcy)
+! (persistent work array, kept) deallocate(wwcz)
 
 
 ! conditional compilation, add phase variable contribution for non-matched densities
@@ -159,9 +160,9 @@ deallocate(wwcz)
 #if match_dens != 1
 ! case for non-matched densities
 
-allocate(uu(nx,fpz,fpy))
-allocate(vv(nx,fpz,fpy))
-allocate(ww(nx,fpz,fpy))
+call work_alloc(uu,nx,fpz,fpy)
+call work_alloc(vv,nx,fpz,fpy)
+call work_alloc(ww,nx,fpz,fpy)
 
 call prof_push('S2P')
 call spectral_to_phys(s1,uu,1)
@@ -215,9 +216,9 @@ call prof_push('P2S')
 call phys_to_spectral(ww,s3,1)
 call prof_pop
 
-deallocate(uu)
-deallocate(vv)
-deallocate(ww)
+! (persistent work array, kept) deallocate(uu)
+! (persistent work array, kept) deallocate(vv)
+! (persistent work array, kept) deallocate(ww)
 
 #endif
 #endif

@@ -216,7 +216,7 @@ module a2a_buffers
  ! persistent work arrays of the other routines (e.g. phi_non_linear): allocate on the first
  ! call, reallocate only if the requested shape changes (managed memory)
  interface work_alloc
-  module procedure work_alloc3, work_alloc4
+  module procedure work_alloc2, work_alloc3, work_alloc4
  end interface work_alloc
 contains
  subroutine a2a_reserve(n)
@@ -239,6 +239,16 @@ contains
   endif
   allocate(a(n1,n2,n3,2))
  end subroutine stage_alloc
+
+ subroutine work_alloc2(a,n1,n2)
+  double precision, allocatable, intent(inout) :: a(:,:)
+  integer, intent(in) :: n1,n2
+  if(allocated(a))then
+   if(size(a,1).eq.n1 .and. size(a,2).eq.n2) return
+   deallocate(a)
+  endif
+  allocate(a(n1,n2))
+ end subroutine work_alloc2
 
  subroutine work_alloc3(a,n1,n2,n3)
   double precision, allocatable, intent(inout) :: a(:,:,:)

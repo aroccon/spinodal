@@ -177,6 +177,15 @@ double precision :: uc(spxpsi,npsiz,spypsi,2),uout(npsix,fpzpsi,fpypsi)
 double precision, allocatable :: u(:,:,:,:),wa(:,:,:,:)
 
 
+! Without grid expansion (exp_x=exp_y=exp_z=1) the fine grid is the coarse grid (same sizes,
+! decomposition and plans): use the coarse transform, whose work arrays are persistent. The
+! code below allocates new managed arrays at every call, and the first touch of each page on
+! the GPU costs a page fault (about 0.5 s per call at 2048x256x257 on 4 A100s on Vega).
+if(exp_x.eq.1 .and. exp_y.eq.1 .and. exp_z.eq.1)then
+ call spectral_to_phys(uc,uout,aliasing)
+ return
+endif
+
 dims(1)=nzcpu
 dims(2)=nycpu
 

@@ -1,6 +1,7 @@
 subroutine calculate_w(h)
 
 use commondata
+use a2a_buffers, only: work_alloc
 use par_size
 use wavenumber
 use velocity
@@ -9,10 +10,10 @@ use velocity
 
 double precision :: beta2(spx,spy),k2l(spx,spy)
 double precision :: h(spx,nz,spy,2)
-double precision, allocatable :: dw1(:,:,:,:),dw2(:,:,:),dw3(:,:,:)
-double precision, allocatable :: ddw1(:,:,:,:),ddw2(:,:,:),ddw3(:,:,:)
-double precision, allocatable, dimension(:,:) :: a11,a12,a21,a22,fr1,fr2,fc1,fc2
-double precision, allocatable :: A(:,:,:),B(:,:,:)
+double precision, allocatable, save :: dw1(:,:,:,:),dw2(:,:,:),dw3(:,:,:)
+double precision, allocatable, save :: ddw1(:,:,:,:),ddw2(:,:,:),ddw3(:,:,:)
+double precision, allocatable, save, dimension(:,:) :: a11,a12,a21,a22,fr1,fr2,fc1,fc2
+double precision, allocatable, save :: A(:,:,:),B(:,:,:)
 double precision :: det
 double precision :: t1,t2,t3,t4
 
@@ -38,9 +39,9 @@ call helmholtz(h,k2l,p_w,q_w,r_w,zp)
 
 
 ! calculate first derivative of w_1,w_2,w_3 along z
-allocate(dw1(spx,nz,spy,2))
-allocate(dw2(spx,nz,spy))
-allocate(dw3(spx,nz,spy))
+call work_alloc(dw1,spx,nz,spy,2)
+call work_alloc(dw2,spx,nz,spy)
+call work_alloc(dw3,spx,nz,spy)
 call dz(h,dw1)
 call dz_red(wa2,dw2)
 call dz_red(wa3,dw3)
@@ -58,18 +59,18 @@ call dz_red(wa3,dw3)
 ! fr1,fr2 are the real part, fc1,fc2 the imaginary part, A,B are complex valued
 
 
-allocate(a11(spx,spy))
-allocate(a12(spx,spy))
-allocate(a21(spx,spy))
-allocate(a22(spx,spy))
-allocate(fr1(spx,spy))
-allocate(fr2(spx,spy))
-allocate(fc1(spx,spy))
-allocate(fc2(spx,spy))
+call work_alloc(a11,spx,spy)
+call work_alloc(a12,spx,spy)
+call work_alloc(a21,spx,spy)
+call work_alloc(a22,spx,spy)
+call work_alloc(fr1,spx,spy)
+call work_alloc(fr2,spx,spy)
+call work_alloc(fc1,spx,spy)
+call work_alloc(fc2,spx,spy)
 
-allocate(ddw1(spx,nz,spy,2))
-allocate(ddw2(spx,nz,spy))
-allocate(ddw3(spx,nz,spy))
+call work_alloc(ddw1,spx,nz,spy,2)
+call work_alloc(ddw2,spx,nz,spy)
+call work_alloc(ddw3,spx,nz,spy)
 
 ! lower boundary: z=-1
 #if bc_down==0
@@ -178,16 +179,16 @@ enddo
 #endif
 
 
-deallocate(dw1)
-deallocate(dw2)
-deallocate(dw3)
-deallocate(ddw1)
-deallocate(ddw2)
-deallocate(ddw3)
+! (persistent work array, kept) deallocate(dw1)
+! (persistent work array, kept) deallocate(dw2)
+! (persistent work array, kept) deallocate(dw3)
+! (persistent work array, kept) deallocate(ddw1)
+! (persistent work array, kept) deallocate(ddw2)
+! (persistent work array, kept) deallocate(ddw3)
 
 ! calculate complex valued coefficients A,B
-allocate(A(spx,spy,2))
-allocate(B(spx,spy,2))
+call work_alloc(A,spx,spy,2)
+call work_alloc(B,spx,spy,2)
 
 !$acc parallel loop collapse(2)
 do j=1,spy
@@ -201,14 +202,14 @@ do j=1,spy
 enddo
 
 
-deallocate(a11)
-deallocate(a12)
-deallocate(a21)
-deallocate(a22)
-deallocate(fr1)
-deallocate(fr2)
-deallocate(fc1)
-deallocate(fc2)
+! (persistent work array, kept) deallocate(a11)
+! (persistent work array, kept) deallocate(a12)
+! (persistent work array, kept) deallocate(a21)
+! (persistent work array, kept) deallocate(a22)
+! (persistent work array, kept) deallocate(fr1)
+! (persistent work array, kept) deallocate(fr2)
+! (persistent work array, kept) deallocate(fc1)
+! (persistent work array, kept) deallocate(fc2)
 
 
 ! calculate w
@@ -222,8 +223,8 @@ do k=1,nz
   enddo
 enddo
 
-deallocate(A)
-deallocate(B)
+! (persistent work array, kept) deallocate(A)
+! (persistent work array, kept) deallocate(B)
 
 
 ! set zero mode for w (k^2=0)

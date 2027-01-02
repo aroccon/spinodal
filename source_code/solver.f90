@@ -1,6 +1,7 @@
 subroutine solver(ntime)
 
 use commondata
+use a2a_buffers, only: work_alloc
 use par_size
 use sim_par
 use velocity
@@ -12,7 +13,7 @@ use temperature
 use particle
 use dual_grid
 
-double precision, allocatable, dimension(:,:,:,:) :: s1,s2,s3,sphi,hphi,spsi,hpsi,stheta,htheta
+double precision, allocatable, save, dimension(:,:,:,:) :: s1,s2,s3,sphi,hphi,spsi,hpsi,stheta,htheta
 ! Work arrays: allocatable + save, NOT automatic (stack) arrays. With -gpu=mem:managed only
 ! allocatable data is in managed memory; an automatic array lives on the host stack and every
 ! OpenACC compute region that touches it copies it host<->device over PCIe (~270 MB per array
@@ -44,9 +45,9 @@ endif
 
 ! flow part
 if(rank.lt.flow_comm_lim)then
- allocate(s1(spx,nz,spy,2))
- allocate(s2(spx,nz,spy,2))
- allocate(s3(spx,nz,spy,2))
+ call work_alloc(s1,spx,nz,spy,2)
+ call work_alloc(s2,spx,nz,spy,2)
+ call work_alloc(s3,spx,nz,spy,2)
 
  !$acc kernels
  s1=0.0d0
@@ -144,9 +145,9 @@ if(rank.lt.flow_comm_lim)then
  s3_o=s3 + 0.d0
 !$acc end kernels
 
- deallocate(s1)
- deallocate(s2)
- deallocate(s3)
+ ! (persistent work array, kept) deallocate(s1)
+ ! (persistent work array, kept) deallocate(s2)
+ ! (persistent work array, kept) deallocate(s3)
 
  ! add linear contribution to history term
  call prof_push('hist_term')
@@ -226,8 +227,8 @@ if(rank.lt.flow_comm_lim)then
 
  ! Cahn-Hilliard equation solution
 #if phiflag == 1
- allocate(sphi(spx,nz,spy,2))
- allocate(hphi(spx,nz,spy,2))
+ call work_alloc(sphi,spx,nz,spy,2)
+ call work_alloc(hphi,spx,nz,spy,2)
  ! calculate non-linear terms of Cahn-Hilliard equation
  call prof_push('sterm_ch')
  call sterm_ch(sphi)
@@ -247,7 +248,7 @@ if(rank.lt.flow_comm_lim)then
  sphi_o=sphi
  !$acc end kernels
 
- deallocate(sphi)
+ ! (persistent work array, kept) deallocate(sphi)
 
  ! history term
  !$acc kernels
@@ -265,15 +266,15 @@ if(rank.lt.flow_comm_lim)then
   call calculate_phi_ac(hphi)
 #endif 
 
- deallocate(hphi)
+ ! (persistent work array, kept) deallocate(hphi)
 
  call chop_modes(phic)
 
 
  ! Cahn-Hilliard equation for surfactant
 #if psiflag == 1
- allocate(spsi(spxpsi,npsiz,spypsi,2))
- allocate(hpsi(spxpsi,npsiz,spypsi,2))
+ call work_alloc(spsi,spxpsi,npsiz,spypsi,2)
+ call work_alloc(hpsi,spxpsi,npsiz,spypsi,2)
  ! calculate non-linear terms of surfactant Cahn-Hilliard equation
  call sterm_surf(spsi)
 
@@ -287,7 +288,7 @@ if(rank.lt.flow_comm_lim)then
  spsi_o=spsi
  !$acc end kernels
 
- deallocate(spsi)
+ ! (persistent work array, kept) deallocate(spsi)
 
  !$acc kernels
  hpsi=hpsi+psic_fg
@@ -296,7 +297,7 @@ if(rank.lt.flow_comm_lim)then
 
  call calculate_psi(hpsi)
 
- deallocate(hpsi)
+ ! (persistent work array, kept) deallocate(hpsi)
 
  call chop_modes_fg(psic_fg)
 #endif
@@ -307,8 +308,8 @@ if(rank.lt.flow_comm_lim)then
 
 ! Temperature transport equation
 #if tempflag == 1
- allocate(stheta(spx,nz,spy,2))
- allocate(htheta(spx,nz,spy,2))
+ call work_alloc(stheta,spx,nz,spy,2)
+ call work_alloc(htheta,spx,nz,spy,2)
 
  ! calculate non-linear terms of temperature equation
  call sterm_temp(stheta)
@@ -323,14 +324,14 @@ if(rank.lt.flow_comm_lim)then
  stheta_o=stheta
  !$acc end kernels
 
- deallocate(stheta)
+ ! (persistent work array, kept) deallocate(stheta)
 
  ! assemble history term
  call hist_term_temp(htheta)
 
  call calculate_theta(htheta)
 
- deallocate(htheta)
+ ! (persistent work array, kept) deallocate(htheta)
 
  call chop_modes(thetac)
 #endif
